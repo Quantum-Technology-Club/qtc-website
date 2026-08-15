@@ -6,7 +6,15 @@ export const metadata: Metadata = {
   title: 'QTC — Quantum Technology Club · USTHB',
   description: 'QTC is a student-led quantum technology community at USTHB, Algiers.',
   generator: 'QTC USTHB',
-  icons: { icon: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/QTC-ICON-9CrFsFEFbKlt9u6zP0UFYufgxWhnmZ.png' },
+  icons: {
+    icon: [
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/favicon.ico', sizes: 'any' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+    other: [{ rel: 'manifest', url: '/site.webmanifest' }],
+  },
 }
 
 export const viewport: Viewport = { colorScheme: 'dark', themeColor: '#08090b' }
