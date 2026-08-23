@@ -1,0 +1,12 @@
+# Dependencies are installed inside the image for its Linux platform. Copying a
+# local node_modules directory here can overwrite native packages such as
+# lightningcss with binaries built for the developer's host platform.
+node_modules
+.next
+
+# Local build artifacts
+.git
+.gitignore
+npm-debug.log*
+Dockerfile*
+docker-compose*.yml
