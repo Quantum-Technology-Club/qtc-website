@@ -15,6 +15,9 @@ export const metadata: Metadata = {
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
     other: [{ rel: 'manifest', url: '/site.webmanifest' }],
   },
+  other: {
+    'p:domain_verify': 'cb552e82091e420209d534d69daaa58d',
+  },
 }
 
 export const viewport: Viewport = { colorScheme: 'dark', themeColor: '#08090b' }
