@@ -1,0 +1,11 @@
+[
+  { "key": "instagram", "label": "Instagram", "url": "https://www.instagram.com/quantum.technology.club/" },
+  { "key": "youtube",   "label": "YouTube",   "url": "https://www.youtube.com/@QuantumTechnologyClub" },
+  { "key": "x",         "label": "X",         "url": "https://x.com/quantum__club" },
+  { "key": "tiktok",    "label": "TikTok",    "url": "https://www.tiktok.com/@quantumtechnology39" },
+  { "key": "threads",   "label": "Threads",   "url": "https://www.threads.com/@quantum.technology.club?hl=en" },
+  { "key": "facebook",  "label": "Facebook",  "url": "https://www.facebook.com/profile.php?id=61594105613209" },
+  { "key": "twitch",    "label": "Twitch",    "url": "https://www.twitch.tv/quantumtechnologyclub" },
+  { "key": "kick",      "label": "Kick",      "url": "https://kick.com/quantumtechnologyclub" },
+  { "key": "discord",   "label": "Discord",   "url": "https://discord.gg/ZyqKeFZ7B2" }
+]

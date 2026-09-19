@@ -1,0 +1,25 @@
+{
+  "founders": [
+    {
+      "name": "Souala Elhoussine",
+      "role": "Co-Founder",
+      "title": "Software Engineer · PhD Student in Quantum Computing",
+      "initials": "SE",
+      "accent": "gold",
+      "image": null,
+      "linkedin": "https://linkedin.com/in/elhoceyne",
+      "bio": "Souala is a software engineer and PhD student in quantum computing, working across software engineering, quantum technologies, cybersecurity, and research. He co-founded QTC to help build a structured quantum technology community at USTHB."
+    },
+    {
+      "name": "Ibrahim Hadji",
+      "role": "Co-Founder",
+      "title": "PhD Student in Quantum Computing",
+      "initials": "IH",
+      "accent": "gold",
+      "image": null,
+      "linkedin": null,
+      "bio": "Ibrahim is a PhD student in quantum computing at USTHB with an interest in quantum computing research, education, and community building. He co-founded QTC to create a space where students can learn, experiment, and connect around quantum technologies."
+    }
+  ],
+  "members": []
+}

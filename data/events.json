@@ -1,0 +1,18 @@
+{
+  "upcoming": [
+    {
+      "slug": "qiskit-fall-fest-2026",
+      "status": "upcoming",
+      "category": "Flagship Event",
+      "date": "29 OCT — 02 NOV 2026",
+      "dateStart": "2026-10-29",
+      "dateEnd": "2026-11-02",
+      "title": "Qiskit Fall Fest 2026",
+      "description": "Five days of quantum learning, Qiskit labs, technical lectures, experimentation, and collaborative hacking at USTHB.",
+      "location": "USTHB · Bab Ezzouar · Algiers",
+      "url": "https://qff-26.kodotiq.com/",
+      "accent": "gold"
+    }
+  ],
+  "past": []
+}
