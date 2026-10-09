@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { PageFrame, Eyebrow, EventCard, JoinBand, SectionHeading, ArrowLink } from '@/components/site-shell'
+import { QiskitFallFestCarousel } from '@/components/qiskit-fall-fest-carousel'
 import { upcomingEvents, pastEvents } from '@/lib/data'
 
 export const metadata: Metadata = {
@@ -22,6 +23,8 @@ export default function EventsPage() {
         {/* ── Upcoming Events ── */}
         <section className='events-preview' style={{ marginTop: 80 }}>
           <SectionHeading eyebrow='Upcoming' title='Qiskit Fall Fest 2026' />
+
+          <QiskitFallFestCarousel />
 
           {upcomingEvents.length > 0 && (
             <>
