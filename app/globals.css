@@ -71,6 +71,25 @@ a {
   opacity: 1;
   pointer-events: auto;
 }
+.qff-fullscreen-button {
+  position: absolute;
+  z-index: 8;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255,255,255,.4);
+  border-radius: 50%;
+  background: rgba(3,2,12,.55);
+  color: #fff;
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+.qff-fullscreen-button:hover { background: rgba(59,42,154,.8); transform: scale(1.06); }
+.qff-fullscreen-button svg { width: 17px; }
 .qff-post-art {
   position: relative;
   width: 100%;
@@ -136,6 +155,17 @@ a {
 .qff-carousel-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: #535457; cursor: pointer; transition: transform .2s ease, background .2s ease; }
 .qff-carousel-dots button[aria-current='true'] { background: var(--gold); transform: scale(1.25); }
 .qff-carousel-controls button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.qff-fullscreen-viewer { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 0; background: rgba(3,2,12,.96); backdrop-filter: blur(18px); cursor: zoom-out; }
+.qff-viewer-art { position: relative; width: min(100vw, 80dvh); aspect-ratio: 4 / 5; overflow: hidden; isolation: isolate; box-shadow: 0 30px 100px rgba(0,0,0,.65); cursor: default; container-type: inline-size; }
+.qff-viewer-close { position: fixed; top: 22px; right: 22px; z-index: 101; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255,255,255,.3); border-radius: 50%; background: rgba(20,17,47,.8); color: #fff; cursor: pointer; }
+.qff-viewer-close svg { width: 18px; }
+.qff-viewer-art .qff-post-copy { padding: 6cqw; }
+.qff-viewer-art .qff-post-copy p { margin-bottom: 5cqw; font-size: 3.1cqw; }
+.qff-viewer-art .qff-post-copy h3 { font-size: 12cqw; }
+.qff-viewer-art .qff-post-copy strong { font-size: 6cqw; }
+.qff-viewer-art.qff-final-event-card .qff-post-copy h3 { font-size: 12cqw; }
+.qff-viewer-art.qff-final-event-card .qff-post-copy strong { font-size: 4.5cqw; }
+.qff-viewer-art .qff-post-footer { bottom: 4cqw; font-size: 2.8cqw; }
 @media (prefers-reduced-motion: reduce) {
   .qff-glass-layer,
   .qff-final-event-card .qff-post-copy { animation: none; }

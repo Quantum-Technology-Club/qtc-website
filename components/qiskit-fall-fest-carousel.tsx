@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Maximize2, X } from 'lucide-react'
 
 const posts = [
   {
@@ -52,10 +53,32 @@ const posts = [
 
 const MOBILE_BREAKPOINT = '(max-width: 760px)'
 const SLIDE_INTERVAL = 10_000
+type Post = (typeof posts)[number]
+
+function PostArtwork({ post }: { post: Post }) {
+  return (
+    <div className='qff-post-art'>
+      <div className='qff-glass-field' aria-hidden='true'>
+        <img className='qff-glass-layer qff-glass-layer-a' src={post.asset} alt='' />
+        <img className='qff-glass-layer qff-glass-layer-b' src={post.asset} alt='' />
+        <img className='qff-glass-layer qff-glass-layer-c' src={post.asset} alt='' />
+      </div>
+      <div className='qff-light-grid' aria-hidden='true' />
+      <div className='qff-art-overlay' aria-hidden='true' />
+      <div className='qff-post-copy'>
+        <p>{post.kicker}</p>
+        <h3>{post.title}</h3>
+        {post.year && <strong>{post.year}</strong>}
+      </div>
+      <span className='qff-post-footer'>{post.footer}</span>
+    </div>
+  )
+}
 
 export function QiskitFallFestCarousel() {
   const [active, setActive] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [fullscreenPost, setFullscreenPost] = useState<Post | null>(null)
 
   useEffect(() => {
     const mobile = window.matchMedia(MOBILE_BREAKPOINT)
@@ -76,6 +99,17 @@ export function QiskitFallFestCarousel() {
     }
   }, [paused])
 
+  useEffect(() => {
+    if (!fullscreenPost) return
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFullscreenPost(null)
+    }
+
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [fullscreenPost])
+
   const show = (index: number) => setActive((index + posts.length) % posts.length)
 
   return (
@@ -88,23 +122,17 @@ export function QiskitFallFestCarousel() {
             aria-hidden={active !== index}
             data-active={active === index}
           >
-            <div className='qff-post-art'>
-              <div className='qff-glass-field' aria-hidden='true'>
-                <img className='qff-glass-layer qff-glass-layer-a' src={post.asset} alt='' />
-                <img className='qff-glass-layer qff-glass-layer-b' src={post.asset} alt='' />
-                <img className='qff-glass-layer qff-glass-layer-c' src={post.asset} alt='' />
-              </div>
-              <div className='qff-light-grid' aria-hidden='true' />
-              <div className='qff-art-overlay' aria-hidden='true' />
-              <div className='qff-post-copy'>
-                <p>{post.kicker}</p>
-                <h3>{post.title}</h3>
-                {post.year && <strong>{post.year}</strong>}
-              </div>
-              <span className='qff-post-footer'>{post.footer}</span>
-            </div>
+            <PostArtwork post={post} />
           </article>
         ))}
+        <button
+          className='qff-fullscreen-button'
+          type='button'
+          onClick={() => setFullscreenPost(posts[active])}
+          aria-label={`Open ${posts[active].title} full screen`}
+        >
+          <Maximize2 aria-hidden='true' />
+        </button>
       </div>
 
       <div className='qff-carousel-controls'>
@@ -126,6 +154,17 @@ export function QiskitFallFestCarousel() {
           <span aria-hidden='true'>→</span>
         </button>
       </div>
+
+      {fullscreenPost && (
+        <div className='qff-fullscreen-viewer' role='dialog' aria-modal='true' aria-label={`${fullscreenPost.title} full screen`} onClick={() => setFullscreenPost(null)}>
+          <button className='qff-viewer-close' type='button' aria-label='Close full screen view' onClick={() => setFullscreenPost(null)}>
+            <X aria-hidden='true' />
+          </button>
+          <article className={`qff-viewer-art qff-post-card ${fullscreenPost.tone} ${fullscreenPost.id === '05' ? 'qff-final-event-card' : ''}`} onClick={(event) => event.stopPropagation()}>
+            <PostArtwork post={fullscreenPost} />
+          </article>
+        </div>
+      )}
     </section>
   )
 }

@@ -58,7 +58,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 'https://www.instagram.com/quantum.technology.club/',
                 'https://www.twitch.tv/quantumtechnologyclub',
                 'https://kick.com/quantumtechnologyclub',
-                'https://discord.gg/ZyqKeFZ7B2',
+                'https://discord.com/invite/J8fcXUKc53',
               ],
             }),
           }}

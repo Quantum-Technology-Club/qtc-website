@@ -9,7 +9,7 @@ Update the existing QTC website:
 - Institution: University of Science and Technology Houari Boumediene (USTHB)
 - Location: Bab Ezzouar, Algiers, Algeria
 - Contact: contact@quantum-tech-club.tech
-- Discord: https://discord.gg/ZyqKeFZ7B2
+- Discord: https://discord.com/invite/J8fcXUKc53
 - Google Maps: https://maps.google.com/?q=USTHB+Bab+Ezzouar+Algiers
 - First upcoming event: Qiskit Fall Fest 2026 @ USTHB
 - Event website: https://qff-26.kodotiq.com/
@@ -279,7 +279,7 @@ https://kick.com/quantumtechnologyclub
 
 ## Discord
 
-https://discord.gg/ZyqKeFZ7B2
+https://discord.com/invite/J8fcXUKc53
 
 ## LinkedIn
 
@@ -403,7 +403,7 @@ Long description:
 > https://quantum-tech-club.tech/
 >
 > Discord:
-> https://discord.gg/ZyqKeFZ7B2
+> https://discord.com/invite/J8fcXUKc53
 
 ---
 
@@ -503,7 +503,7 @@ Join QTC
 
 CTA should point to the Discord community:
 
-https://discord.gg/ZyqKeFZ7B2
+https://discord.com/invite/J8fcXUKc53
 
 Secondary contact action:
 
@@ -699,7 +699,7 @@ Secondary CTA:
 
 Link:
 
-https://discord.gg/ZyqKeFZ7B2
+https://discord.com/invite/J8fcXUKc53
 
 The event is organized by QTC at USTHB in collaboration with IBM Quantum.
 
@@ -725,7 +725,7 @@ Use the following canonical data.
   description:
     "Five days of quantum learning, cloud experimentation, hands-on Qiskit labs, technical lectures, and collaborative hacking.",
   externalUrl: "https://qff-26.kodotiq.com/",
-  discordUrl: "https://discord.gg/ZyqKeFZ7B2"
+  discordUrl: "https://discord.com/invite/J8fcXUKc53"
 }
 ```
 
@@ -978,7 +978,7 @@ Primary CTA:
 
 > Join Discord ↗
 
-https://discord.gg/ZyqKeFZ7B2
+https://discord.com/invite/J8fcXUKc53
 
 Secondary CTA:
 
@@ -1035,7 +1035,7 @@ https://maps.google.com/?q=USTHB+Bab+Ezzouar+Algiers
 
 Discord:
 
-https://discord.gg/ZyqKeFZ7B2
+https://discord.com/invite/J8fcXUKc53
 
 ---
 
@@ -1254,7 +1254,7 @@ Suggested schema:
     "https://www.facebook.com/profile.php?id=61594105613209",
     "https://www.instagram.com/quantum.technology.club/",
     "https://kick.com/quantumtechnologyclub",
-    "https://discord.gg/ZyqKeFZ7B2"
+    "https://discord.com/invite/J8fcXUKc53"
   ]
 }
 ```
@@ -1370,7 +1370,7 @@ export const socials = {
   threads: "https://www.threads.com/@quantum.technology.club?hl=en",
   facebook: "https://www.facebook.com/profile.php?id=61594105613209",
   kick: "https://kick.com/quantumtechnologyclub",
-  discord: "https://discord.gg/ZyqKeFZ7B2",
+  discord: "https://discord.com/invite/J8fcXUKc53",
   contact: "mailto:contact@quantum-tech-club.tech",
   maps: "https://maps.google.com/?q=USTHB+Bab+Ezzouar+Algiers",
   fallFest: "https://qff-26.kodotiq.com/",
@@ -1461,7 +1461,7 @@ Primary community CTA:
 
 Destination:
 
-https://discord.gg/ZyqKeFZ7B2
+https://discord.com/invite/J8fcXUKc53
 
 Supporting text:
 
@@ -1958,7 +1958,7 @@ contact@quantum-tech-club.tech
 For community:
 
 ```text
-https://discord.gg/ZyqKeFZ7B2
+https://discord.com/invite/J8fcXUKc53
 ```
 
 For location:
@@ -2020,7 +2020,7 @@ Kick:
 https://kick.com/quantumtechnologyclub
 
 Discord:
-https://discord.gg/ZyqKeFZ7B2
+https://discord.com/invite/J8fcXUKc53
 ```
 
 Twitch management:
