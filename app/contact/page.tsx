@@ -1,136 +1,123 @@
 import type { Metadata } from 'next'
-import { ArrowUpRight } from 'lucide-react'
-import { PageFrame, Eyebrow, SocialGrid, ArrowLink } from '@/components/site-shell'
+import { ArrowUpRight, MapPin } from 'lucide-react'
+import { PageFrame, SocialGrid } from '@/components/site-shell'
+import { isGoogleOAuthConfigured } from '@/lib/auth'
 import { site } from '@/lib/data'
+import { listPublicPoles } from '@/lib/poles'
+
+export const revalidate = 60
 
 export const metadata: Metadata = {
   title: 'Contact · Quantum Technology Club',
   description:
-    'Contact Quantum Technology Club at USTHB for partnerships, events, research, community collaboration, sponsorship, and general inquiries.',
+    'Contact Quantum Technology Club across our campus poles (USTHB, ESI Alger, Constantine 2) for partnerships, events, research, and collaboration.',
 }
 
-export default function ContactPage() {
-  return (
-    <PageFrame>
-      <main className="contact-page container" style={{ paddingBottom: 60 }}>
-        {/* ── Hero ── */}
-        <div className="contact-intro">
-          <Eyebrow>QTC / Contact</Eyebrow>
-          <h1>
-            Contact
-            <br />
-            <em>QTC.</em>
-          </h1>
-          <p
-            style={{
-              color: 'var(--muted)',
-              fontSize: 16,
-              lineHeight: 1.6,
-              maxWidth: 520,
-              marginTop: 30,
-            }}
-          >
-            For partnerships, speakers, university collaboration, events,
-            sponsorship, media, or general questions, contact the QTC team.
-          </p>
-        </div>
+export default async function ContactPage() {
+  const poles = await listPublicPoles()
 
-        {/* ── Contact Grid ── */}
-        <div
-          className="contact-grid"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: 40,
-            marginTop: 80,
-          }}
-        >
-          {/* Left column */}
-          <div>
-            {/* Email block */}
-            <div style={{ marginBottom: 50 }}>
-              <Eyebrow>Email</Eyebrow>
+  return (
+    <PageFrame googleConfigured={isGoogleOAuthConfigured()} isAdmin={false}>
+      <main id="main-content" className="bg-canvas pb-24">
+        <section className="mx-auto max-w-[1320px] px-5 pt-16 sm:px-8 sm:pt-24">
+          <h1 className="font-display text-5xl font-semibold leading-[0.94] tracking-[-0.045em] text-ink sm:text-7xl">
+            Contact QTC
+          </h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
+            One centralized contact point for partnerships, speakers, multi-campus events, research collaboration, and media inquiries.
+          </p>
+
+          <div className="mt-14 grid gap-6 lg:grid-cols-2">
+            <div className="flex min-w-0 flex-col justify-between rounded-[22px] border border-line bg-surface p-6 sm:p-8">
+              <div className="min-w-0">
+                <h2 className="font-mono text-[11px] font-normal uppercase tracking-[0.14em] text-ink-muted">
+                  Email
+                </h2>
+                <a
+                  href={`mailto:${site.email}`}
+                  className="mt-3 block break-all font-display text-[clamp(0.95rem,4.3vw,1.5rem)] font-medium tracking-tight text-ink hover:text-gold sm:break-normal sm:text-2xl lg:text-[22px] xl:text-[26px]"
+                >
+                  {site.email}
+                </a>
+                <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+                  We respond to research proposals, speaking invitations, campus chapter inquiries, and collaboration requests.
+                </p>
+              </div>
               <a
                 href={`mailto:${site.email}`}
-                style={{
-                  display: 'block',
-                  marginTop: 16,
-                  fontSize: 'clamp(18px, 2.5vw, 28px)',
-                  fontWeight: 500,
-                  letterSpacing: '-0.03em',
-                  color: 'var(--foreground)',
-                }}
+                className="mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-gold hover:text-obsidian"
               >
-                {site.email}
-              </a>
-              <a
-                className="button button-gold"
-                href={`mailto:${site.email}`}
-                style={{ marginTop: 20, display: 'inline-flex' }}
-              >
-                Send us an email
-                <ArrowUpRight size={16} />
+                Send an email <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>
 
-            {/* Location block */}
-            <div style={{ marginBottom: 50 }}>
-              <Eyebrow>Location</Eyebrow>
-              <p
-                style={{
-                  marginTop: 16,
-                  fontSize: 16,
-                  color: 'var(--foreground)',
-                }}
-              >
-                USTHB · Bab Ezzouar · Algiers, Algeria
-              </p>
-              <div style={{ marginTop: 12 }}>
-                <ArrowLink href={site.maps} external>
-                  Open in Google Maps
-                </ArrowLink>
+            <div className="flex min-w-0 flex-col justify-between rounded-[22px] border border-line bg-surface p-6 sm:p-8">
+              <div className="min-w-0">
+                <h2 className="font-mono text-[11px] font-normal uppercase tracking-[0.14em] text-ink-muted">
+                  Campus poles ({poles.length})
+                </h2>
+                <div className="mt-4 divide-y divide-line">
+                  {poles.map((pole) => (
+                    <div
+                      key={pole.id}
+                      className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-display text-lg font-medium text-ink">
+                          {pole.name}
+                        </p>
+                        <p className="inline-flex items-center gap-1 text-xs text-ink-muted">
+                          <MapPin className="h-3 w-3 shrink-0 text-gold" aria-hidden="true" />
+                          <span>{pole.city}</span>
+                        </p>
+                      </div>
+                      {pole.mapsUrl && (
+                        <a
+                          href={pole.mapsUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Open ${pole.name} on Google Maps`}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-medium text-ink hover:border-ink/40"
+                        >
+                          Map <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Right column */}
-          <div>
-            {/* Discord block */}
-            <div style={{ marginBottom: 50 }}>
-              <Eyebrow>Community</Eyebrow>
-              <p
-                style={{
-                  marginTop: 16,
-                  fontSize: 15,
-                  color: 'var(--muted)',
-                  lineHeight: 1.6,
-                  maxWidth: 380,
-                }}
-              >
-                Join the QTC community on Discord for announcements, resources,
-                and collaboration.
+            <div className="min-w-0 rounded-[22px] border border-line bg-canvas p-6 sm:p-8">
+              <h2 className="font-mono text-[11px] font-normal uppercase tracking-[0.14em] text-ink-muted">
+                Community
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+                All campus poles coordinate initiatives, events, and study group chat on our shared Discord server.
               </p>
               <a
-                className="button button-gold"
                 href={site.discord}
                 target="_blank"
                 rel="noreferrer"
-                style={{ marginTop: 20, display: 'inline-flex' }}
+                className="mt-6 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-xs font-medium text-canvas transition-colors hover:bg-gold hover:text-obsidian"
               >
-                Join Discord
-                <ArrowUpRight size={16} />
+                Join Discord <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
 
-            {/* Socials block */}
-            <div>
-              <Eyebrow>Social</Eyebrow>
-              <div style={{ marginTop: 16 }}>
-                <SocialGrid />
+            <div className="min-w-0 rounded-[22px] border border-line bg-canvas p-6 sm:p-8">
+              <h2 className="font-mono text-[11px] font-normal uppercase tracking-[0.14em] text-ink-muted">
+                Official social channels
+              </h2>
+              <p className="mt-2 text-xs text-ink-muted">
+                One official presence shared across every QTC campus pole.
+              </p>
+              <div className="mt-4">
+                <SocialGrid tone="light" />
               </div>
             </div>
           </div>
-        </div>
+        </section>
       </main>
     </PageFrame>
   )
