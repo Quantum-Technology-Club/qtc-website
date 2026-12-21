@@ -530,4 +530,108 @@ test.describe('Study Groups & Publications E2E', () => {
       await context.close()
     }
   })
+
+  test('5. Security regressions: discordWebhookUrl SSRF rejection & unauthorized output delete returns 403', async ({
+    browser,
+  }) => {
+    const adminSession = await createTestUserSession({
+      name: 'E2E Webhook Tester',
+      email: 'e2e-webhook-tester@example.test',
+      role: 'admin',
+    })
+    const outsiderSession = await createTestUserSession({
+      name: 'E2E Outsider',
+      email: 'e2e-outsider@example.test',
+      role: 'member',
+    })
+
+    const adminCtx = await browser.newContext()
+    const outsiderCtx = await browser.newContext()
+
+    try {
+      await adminCtx.addCookies([adminSession.cookie])
+      await outsiderCtx.addCookies([outsiderSession.cookie])
+
+      const badWebhookUrls = [
+        'http://127.0.0.1:9999/hook',
+        'https://evil.com/api/webhooks/1/abc',
+      ]
+
+      for (const badUrl of badWebhookUrls) {
+        const postRes = await adminCtx.request.post('/api/study-groups', {
+          data: {
+            title: 'E2E Bad Webhook Group',
+            tagline: 'Should be rejected by strict Discord webhook validator.',
+            description: 'Attempt to supply an arbitrary SSRF webhook URL during creation.',
+            goal: 'Confirm server rejects non-Discord webhook hosts with HTTP 400.',
+            topic: 'Security Testing',
+            skillLevel: 'intermediate',
+            status: 'open',
+            timeCommitment: '2 hrs / week',
+            discordWebhookUrl: badUrl,
+          },
+        })
+        expect(postRes.status(), `POST accepted bad webhook: ${badUrl}`).toBe(400)
+
+        const patchRes = await adminCtx.request.patch(
+          `/api/study-groups/${VQA_SLUG}`,
+          {
+            data: { discordWebhookUrl: badUrl },
+          },
+        )
+        expect(patchRes.status(), `PATCH accepted bad webhook: ${badUrl}`).toBe(400)
+      }
+
+      // Unauthorized member deleting a nonexistent/foreign output must receive 403 (not 404)
+      const unauthDeleteRes = await outsiderCtx.request.delete(
+        `/api/study-groups/${VQA_SLUG}/outputs/nonexistent-output-id`,
+      )
+      expect(unauthDeleteRes.status()).toBe(403)
+
+      // Cross-origin CSRF guard on study group event DELETE and calendar-sync POST
+      const evilDeleteEventRes = await adminCtx.request.delete(
+        `/api/study-groups/${VQA_SLUG}/events/fake-id`,
+        { headers: { Origin: 'https://evil.example.com' } },
+      )
+      expect(evilDeleteEventRes.status()).toBe(403)
+      expect(await evilDeleteEventRes.text()).toContain(
+        'Cross-origin request forbidden',
+      )
+
+      const evilCalendarSyncRes = await outsiderCtx.request.post(
+        `/api/study-groups/${VQA_SLUG}/calendar-sync`,
+        { headers: { Origin: 'https://evil.example.com' } },
+      )
+      expect(evilCalendarSyncRes.status()).toBe(403)
+      expect(await evilCalendarSyncRes.text()).toContain(
+        'Cross-origin request forbidden',
+      )
+
+      // Spoofed X-Forwarded-Host must not bypass same-origin check
+      const spoofedApplyRes = await outsiderCtx.request.post(
+        `/api/study-groups/${VQA_SLUG}/apply`,
+        {
+          headers: {
+            Origin: 'https://evil.example.com',
+            'X-Forwarded-Host': 'evil.example.com',
+          },
+          data: {
+            motivation: 'Attempt to bypass CSRF check via spoofed X-Forwarded-Host.',
+            background: 'M1 Security Testing',
+            discordHandle: '@evil_tester',
+          },
+        },
+      )
+      expect(spoofedApplyRes.status()).toBe(403)
+
+      // Admin deleting a nonexistent event must return 404
+      const missingEventRes = await adminCtx.request.delete(
+        `/api/study-groups/${VQA_SLUG}/events/nonexistent-id`,
+      )
+      expect(missingEventRes.status()).toBe(404)
+    } finally {
+      await adminCtx.close()
+      await outsiderCtx.close()
+    }
+  })
 })

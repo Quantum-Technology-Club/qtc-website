@@ -491,5 +491,40 @@ test.describe('Super Admin Studio — Events & Campus Poles', () => {
     expect(demoteRes.status()).toBe(409)
     const demoteBody = await demoteRes.json()
     expect(demoteBody.error).toMatch(/cannot revoke your own/i)
+
+    // Nonexistent resource IDs must return 404 on admin PATCH / DELETE
+    const missingId = 'e2e-does-not-exist-0000'
+    expect(
+      (await context.request.delete(`/api/admin/events/${missingId}`)).status(),
+    ).toBe(404)
+    expect(
+      (
+        await context.request.patch(`/api/admin/events/${missingId}`, {
+          data: { title: 'Ghost Event' },
+        })
+      ).status(),
+    ).toBe(404)
+    expect(
+      (await context.request.delete(`/api/admin/poles/${missingId}`)).status(),
+    ).toBe(404)
+    expect(
+      (
+        await context.request.patch(`/api/admin/poles/${missingId}`, {
+          data: { name: 'Ghost Pole' },
+        })
+      ).status(),
+    ).toBe(404)
+    expect(
+      (
+        await context.request.delete(`/api/admin/study-groups/${missingId}`)
+      ).status(),
+    ).toBe(404)
+    expect(
+      (
+        await context.request.patch(`/api/admin/users/${missingId}`, {
+          data: { role: 'member' },
+        })
+      ).status(),
+    ).toBe(404)
   })
 })

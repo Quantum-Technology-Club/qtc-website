@@ -320,4 +320,50 @@ test.describe('Anonymous security gating (API)', () => {
     )
     expect(calendarRes.status()).toBe(401)
   })
+
+  test('security headers are set, X-Powered-By is disabled, and cross-origin POST returns 403', async ({ request }) => {
+    const pageRes = await request.get('/')
+    expect(pageRes.status()).toBe(200)
+    const pageHeaders = pageRes.headers()
+    expect(pageHeaders['x-content-type-options']).toBe('nosniff')
+    expect(pageHeaders['x-frame-options']).toBe('DENY')
+    expect(pageHeaders['referrer-policy']).toBe('strict-origin-when-cross-origin')
+    expect(pageHeaders['permissions-policy']).toContain('camera=()')
+    expect(pageHeaders['x-powered-by']).toBeUndefined()
+
+    const apiRes = await request.get('/api/study-groups')
+    expect(apiRes.status()).toBe(200)
+    expect(apiRes.headers()['cache-control']).toContain('no-store')
+    expect(apiRes.headers()['x-powered-by']).toBeUndefined()
+
+    const crossOriginRes = await request.post(
+      '/api/study-groups/variational-quantum-algorithms/apply',
+      {
+        headers: { Origin: 'https://evil.example.com' },
+        data: {
+          motivation: 'Cross-origin CSRF regression probe.',
+          background: 'CS student',
+          discordHandle: 'csrf_probe',
+        },
+      },
+    )
+    expect(crossOriginRes.status()).toBe(403)
+  })
+})
+
+test.describe('Small mobile viewport regression (320x568)', () => {
+  test('/study-groups has zero horizontal overflow at 320x568', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    const res = await page.goto('/study-groups', { waitUntil: 'load' })
+    expect(res?.status()).toBe(200)
+
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }))
+    expect(
+      overflow.scrollWidth,
+      `Horizontal overflow on /study-groups at 320x568: scrollWidth=${overflow.scrollWidth} > clientWidth=${overflow.clientWidth}`,
+    ).toBeLessThanOrEqual(overflow.clientWidth)
+  })
 })
