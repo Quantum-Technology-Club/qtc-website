@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { frontendFetch } from '@/lib/client-api'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -111,7 +112,7 @@ export function StudyGroupDetailView({
     e.preventDefault()
     setApplying(true)
     try {
-      const res = await fetch(`/api/study-groups/${group.slug}/apply`, {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/apply`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(applyForm),
@@ -135,7 +136,7 @@ export function StudyGroupDetailView({
 
   const handleMemberDecision = async (memberId: string, status: 'approved' | 'rejected') => {
     try {
-      const res = await fetch(
+      const res = await frontendFetch(
         `/api/study-groups/${group.slug}/members/${memberId}`,
         {
           method: 'PATCH',
@@ -166,7 +167,7 @@ export function StudyGroupDetailView({
     e.preventDefault()
     setSavingOutput(true)
     try {
-      const res = await fetch(`/api/study-groups/${group.slug}/outputs`, {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/outputs`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(outputForm),
@@ -197,7 +198,7 @@ export function StudyGroupDetailView({
 
   const handleDeleteOutput = async (outputId: string) => {
     try {
-      const res = await fetch(`/api/study-groups/${group.slug}/outputs/${outputId}`, {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/outputs/${outputId}`, {
         method: 'DELETE',
       })
       const data = await res.json()
@@ -216,7 +217,7 @@ export function StudyGroupDetailView({
     e.preventDefault()
     setSavingEvent(true)
     try {
-      const res = await fetch(`/api/study-groups/${group.slug}/events`, {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/events`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -250,7 +251,7 @@ export function StudyGroupDetailView({
 
   const handleDeleteEvent = async (eventId: string) => {
     try {
-      const res = await fetch(`/api/study-groups/${group.slug}/events/${eventId}`, {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/events/${eventId}`, {
         method: 'DELETE',
       })
       const data = await res.json()
@@ -278,7 +279,7 @@ export function StudyGroupDetailView({
       if (settingsForm.discordWebhookUrl.trim()) {
         payload.discordWebhookUrl = settingsForm.discordWebhookUrl.trim()
       }
-      const res = await fetch(`/api/study-groups/${group.slug}`, {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -304,7 +305,7 @@ export function StudyGroupDetailView({
     else setSyncingAll(true)
 
     try {
-      const res = await fetch(`/api/study-groups/${group.slug}/calendar-sync`, {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/calendar-sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(eventId ? { eventId } : {}),

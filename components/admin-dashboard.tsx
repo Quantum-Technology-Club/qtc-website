@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { frontendFetch } from '@/lib/client-api'
 import {
   ArrowUpRight,
   BookOpen,
@@ -122,7 +123,7 @@ export function AdminDashboard({
   }
 
   const refreshOverview = async () => {
-    const res = await fetch('/api/admin/overview')
+    const res = await frontendFetch('/api/admin/overview')
     if (res.ok) {
       setOverview(await res.json())
     }
@@ -163,7 +164,7 @@ export function AdminDashboard({
         startsAt: eventForm.startsAt ? new Date(eventForm.startsAt).toISOString() : new Date().toISOString(),
         endsAt: eventForm.endsAt ? new Date(eventForm.endsAt).toISOString() : null,
       }
-      const res = await fetch(
+      const res = await frontendFetch(
         editingEventId ? `/api/admin/events/${editingEventId}` : '/api/admin/events',
         {
           method: editingEventId ? 'PATCH' : 'POST',
@@ -189,7 +190,7 @@ export function AdminDashboard({
 
   const handlePatchEvent = async (id: string, patch: Record<string, unknown>, message: string) => {
     try {
-      const res = await fetch(`/api/admin/events/${id}`, {
+      const res = await frontendFetch(`/api/admin/events/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(patch),
@@ -209,7 +210,7 @@ export function AdminDashboard({
   const handleDeleteEvent = async (id: string, title: string) => {
     if (!window.confirm(`Delete "${title}" permanently?`)) return
     try {
-      const res = await fetch(`/api/admin/events/${id}`, { method: 'DELETE' })
+      const res = await frontendFetch(`/api/admin/events/${id}`, { method: 'DELETE' })
       const data = await res.json()
       if (!res.ok) {
         notify('err', data.error || 'Could not delete event.')
@@ -253,7 +254,7 @@ export function AdminDashboard({
     e.preventDefault()
     setSavingPole(true)
     try {
-      const res = await fetch(
+      const res = await frontendFetch(
         editingPoleId ? `/api/admin/poles/${editingPoleId}` : '/api/admin/poles',
         {
           method: editingPoleId ? 'PATCH' : 'POST',
@@ -279,7 +280,7 @@ export function AdminDashboard({
 
   const handlePatchPole = async (id: string, patch: Record<string, unknown>, message: string) => {
     try {
-      const res = await fetch(`/api/admin/poles/${id}`, {
+      const res = await frontendFetch(`/api/admin/poles/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(patch),
@@ -299,7 +300,7 @@ export function AdminDashboard({
   const handleDeletePole = async (id: string, name: string) => {
     if (!window.confirm(`Delete campus pole "${name}"?`)) return
     try {
-      const res = await fetch(`/api/admin/poles/${id}`, { method: 'DELETE' })
+      const res = await frontendFetch(`/api/admin/poles/${id}`, { method: 'DELETE' })
       const data = await res.json()
       if (!res.ok) {
         notify('err', data.error || 'Could not delete pole.')
@@ -314,7 +315,7 @@ export function AdminDashboard({
 
   /* ── Study Group actions ── */
   const handleGroupStatus = async (slug: string, status: StudyGroupStatus) => {
-    const res = await fetch(`/api/study-groups/${slug}`, {
+    const res = await frontendFetch(`/api/study-groups/${slug}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
@@ -329,7 +330,7 @@ export function AdminDashboard({
 
   const handleDeleteGroup = async (id: string, title: string) => {
     if (!window.confirm(`Delete study group "${title}" and all its outputs/events?`)) return
-    const res = await fetch(`/api/admin/study-groups/${id}`, { method: 'DELETE' })
+    const res = await frontendFetch(`/api/admin/study-groups/${id}`, { method: 'DELETE' })
     if (!res.ok) {
       notify('err', 'Could not delete study group.')
       return
@@ -344,7 +345,7 @@ export function AdminDashboard({
     memberId: string,
     status: 'approved' | 'rejected',
   ) => {
-    const res = await fetch(`/api/study-groups/${groupSlug}/members/${memberId}`, {
+    const res = await frontendFetch(`/api/study-groups/${groupSlug}/members/${memberId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
@@ -372,7 +373,7 @@ export function AdminDashboard({
     }
     setSavingPub(true)
     try {
-      const res = await fetch(`/api/study-groups/${pubForm.groupSlug}/outputs`, {
+      const res = await frontendFetch(`/api/study-groups/${pubForm.groupSlug}/outputs`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(pubForm),
@@ -404,7 +405,7 @@ export function AdminDashboard({
   }
 
   const handleDeletePub = async (groupSlug: string, outputId: string) => {
-    const res = await fetch(`/api/study-groups/${groupSlug}/outputs/${outputId}`, {
+    const res = await frontendFetch(`/api/study-groups/${groupSlug}/outputs/${outputId}`, {
       method: 'DELETE',
     })
     if (!res.ok) {
@@ -417,7 +418,7 @@ export function AdminDashboard({
 
   /* ── Users actions ── */
   const handleToggleRole = async (userId: string, nextRole: 'admin' | 'member') => {
-    const res = await fetch(`/api/admin/users/${userId}`, {
+    const res = await frontendFetch(`/api/admin/users/${userId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ role: nextRole }),

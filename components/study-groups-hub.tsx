@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
+import { frontendFetch } from '@/lib/client-api'
 import { useRouter } from 'next/navigation'
 import {
   ArrowUpRight,
@@ -92,7 +93,7 @@ export function StudyGroupsHub({
     setFormError(null)
     setSubmitting(true)
     try {
-      const res = await fetch('/api/study-groups', {
+      const res = await frontendFetch('/api/study-groups', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
@@ -103,7 +104,7 @@ export function StudyGroupsHub({
         setSubmitting(false)
         return
       }
-      const listRes = await fetch('/api/study-groups')
+      const listRes = await frontendFetch('/api/study-groups')
       if (listRes.ok) {
         const refreshed = await listRes.json()
         setGroups(refreshed.groups)
