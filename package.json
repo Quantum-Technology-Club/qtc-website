@@ -10,7 +10,8 @@
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx db/seed.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --project=chromium",
+    "demo:record": "rm -rf recordings/raw && npx playwright test e2e/demo/full-human-demo.spec.ts --project=demo && node e2e/scripts/convert-demo.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
