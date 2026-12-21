@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession, isClubAdmin } from '@/lib/auth'
+import { assertSameOrigin } from '@/lib/security'
 
 const updateRoleSchema = z.object({
   role: z.enum(['admin', 'member']),
@@ -12,6 +13,9 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const { id } = await context.params
   const session = await getServerSession()
   if (!session) {
@@ -40,10 +44,15 @@ export async function PATCH(
     )
   }
 
-  await db
+  const updated = await db
     .update(schema.user)
     .set({ role: parsed.data.role, updatedAt: new Date() })
     .where(eq(schema.user.id, id))
+    .returning({ id: schema.user.id })
+
+  if (!updated[0]) {
+    return NextResponse.json({ error: 'User not found.' }, { status: 404 })
+  }
 
   return NextResponse.json({ ok: true })
 }

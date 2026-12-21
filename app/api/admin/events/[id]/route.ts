@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession, isClubAdmin } from '@/lib/auth'
+import { assertSameOrigin } from '@/lib/security'
 import { listAllEventsAdmin } from '@/lib/events'
 
 const optionalUrl = z
@@ -36,6 +37,9 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const { id } = await context.params
   const session = await getServerSession()
   if (!session) {
@@ -110,9 +114,12 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const { id } = await context.params
   const session = await getServerSession()
   if (!session) {
@@ -122,7 +129,15 @@ export async function DELETE(
     return NextResponse.json({ error: 'Super Admin access required.' }, { status: 403 })
   }
 
-  await db.delete(schema.clubEvents).where(eq(schema.clubEvents.id, id))
+  const deleted = await db
+    .delete(schema.clubEvents)
+    .where(eq(schema.clubEvents.id, id))
+    .returning({ id: schema.clubEvents.id })
+
+  if (!deleted[0]) {
+    return NextResponse.json({ error: 'Event not found.' }, { status: 404 })
+  }
+
   const events = await listAllEventsAdmin()
   revalidatePath('/events')
   revalidatePath('/')

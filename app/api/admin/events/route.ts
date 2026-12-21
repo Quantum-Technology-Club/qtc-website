@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession, isClubAdmin } from '@/lib/auth'
+import { assertSameOrigin } from '@/lib/security'
 import { listAllEventsAdmin } from '@/lib/events'
 
 const optionalUrl = z
@@ -42,6 +43,9 @@ function slugify(input: string): string {
 }
 
 export async function POST(request: Request) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await getServerSession()
   if (!session) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 })

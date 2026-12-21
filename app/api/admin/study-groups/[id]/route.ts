@@ -1,12 +1,17 @@
+import { revalidatePath } from 'next/cache'
 import { NextResponse } from 'next/server'
 import { eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession, isClubAdmin } from '@/lib/auth'
+import { assertSameOrigin } from '@/lib/security'
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const { id } = await context.params
   const session = await getServerSession()
   if (!session) {
@@ -16,6 +21,17 @@ export async function DELETE(
     return NextResponse.json({ error: 'Super Admin access required.' }, { status: 403 })
   }
 
-  await db.delete(schema.studyGroups).where(eq(schema.studyGroups.id, id))
+  const deleted = await db
+    .delete(schema.studyGroups)
+    .where(eq(schema.studyGroups.id, id))
+    .returning({ id: schema.studyGroups.id })
+
+  if (!deleted[0]) {
+    return NextResponse.json({ error: 'Study group not found.' }, { status: 404 })
+  }
+
+  revalidatePath('/study-groups')
+  revalidatePath('/publications')
+  revalidatePath('/')
   return NextResponse.json({ ok: true })
 }

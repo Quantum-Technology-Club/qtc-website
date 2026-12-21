@@ -2,12 +2,16 @@ import { NextResponse } from 'next/server'
 import { and, eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession } from '@/lib/auth'
+import { assertSameOrigin } from '@/lib/security'
 import { getStudyGroupDetail } from '@/lib/study-groups'
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ slug: string; eventId: string }> },
 ) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const { slug, eventId } = await context.params
   const session = await getServerSession()
   if (!session) {
@@ -25,7 +29,7 @@ export async function DELETE(
     )
   }
 
-  await db
+  const deleted = await db
     .delete(schema.studyGroupEvents)
     .where(
       and(
@@ -33,6 +37,11 @@ export async function DELETE(
         eq(schema.studyGroupEvents.groupId, detail.id),
       ),
     )
+    .returning({ id: schema.studyGroupEvents.id })
+
+  if (deleted.length === 0) {
+    return NextResponse.json({ error: 'Event not found.' }, { status: 404 })
+  }
 
   const refreshed = await getStudyGroupDetail(slug, session)
   return NextResponse.json({ group: refreshed })

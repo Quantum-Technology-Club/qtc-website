@@ -35,11 +35,21 @@ const authBaseUrl =
   process.env.NEXT_PUBLIC_APP_URL?.trim() ||
   'http://localhost:3000'
 
+function resolveAuthSecret(): string {
+  const secret = process.env.BETTER_AUTH_SECRET?.trim()
+  if (secret) return secret
+  if (
+    process.env.NODE_ENV !== 'production' ||
+    process.env.NEXT_PHASE === 'phase-production-build'
+  ) {
+    return 'dev-fallback-secret-change-in-production-32-chars'
+  }
+  throw new Error('BETTER_AUTH_SECRET must be set in production.')
+}
+
 export const auth = betterAuth({
   baseURL: authBaseUrl,
-  secret:
-    process.env.BETTER_AUTH_SECRET?.trim() ||
-    'dev-fallback-secret-change-in-production-32-chars',
+  secret: resolveAuthSecret(),
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema: {
@@ -92,6 +102,7 @@ export type SessionData = {
     id: string
     name: string
     email: string
+    emailVerified?: boolean | null
     image?: string | null
     role?: string | null
     discordHandle?: string | null
@@ -107,7 +118,12 @@ export type SessionData = {
  * Links any pre-seeded study group member records whose email matches the
  * signed-in user (where userId is still NULL).
  */
-export async function syncMemberEmailLinks(userId: string, email: string) {
+export async function syncMemberEmailLinks(
+  userId: string,
+  email: string,
+  emailVerified?: boolean,
+) {
+  if (!emailVerified) return
   try {
     await db
       .update(schema.studyGroupMembers)
@@ -132,7 +148,11 @@ export async function getServerSession(): Promise<SessionData | null> {
     const reqHeaders = await headers()
     const result = await auth.api.getSession({ headers: reqHeaders })
     if (!result?.user || !result?.session) return null
-    await syncMemberEmailLinks(result.user.id, result.user.email)
+    await syncMemberEmailLinks(
+      result.user.id,
+      result.user.email,
+      Boolean(result.user.emailVerified),
+    )
     return result as unknown as SessionData
   } catch {
     return null

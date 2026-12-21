@@ -285,6 +285,7 @@ export async function getStudyGroupDetail(
     ])
 
     const viewerEmail = session?.user.email?.toLowerCase() ?? null
+    const viewerEmailVerified = Boolean(session?.user.emailVerified)
     const viewerUserId = session?.user.id ?? null
     const admin = session ? isClubAdmin(session.user.email, session.user.role) : false
 
@@ -292,7 +293,7 @@ export async function getStudyGroupDetail(
       ? allMembers.find(
           (m) =>
             (viewerUserId && m.userId === viewerUserId) ||
-            (viewerEmail && m.email.toLowerCase() === viewerEmail),
+            (viewerEmailVerified && viewerEmail && m.email.toLowerCase() === viewerEmail),
         ) ?? null
       : null
 

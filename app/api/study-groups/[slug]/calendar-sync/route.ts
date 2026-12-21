@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession } from '@/lib/auth'
+import { assertSameOrigin } from '@/lib/security'
 import { getStudyGroupDetail } from '@/lib/study-groups'
 import {
   CalendarAuthError,
@@ -18,6 +19,9 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ slug: string }> },
 ) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const { slug } = await context.params
   const session = await getServerSession()
   if (!session) {

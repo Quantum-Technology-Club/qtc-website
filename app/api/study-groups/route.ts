@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession } from '@/lib/auth'
+import { isValidDiscordWebhookUrl } from '@/lib/discord'
+import { assertSameOrigin } from '@/lib/security'
 import { listStudyGroups } from '@/lib/study-groups'
 
 const optionalUrl = z
@@ -12,6 +14,15 @@ const optionalUrl = z
   .url('Enter a valid URL starting with https://')
   .refine((u) => u.startsWith('https://') || u.startsWith('http://'), {
     message: 'URL must use http:// or https://',
+  })
+  .optional()
+  .or(z.literal(''))
+
+const optionalDiscordWebhookUrl = z
+  .string()
+  .trim()
+  .refine((u) => isValidDiscordWebhookUrl(u), {
+    message: 'Enter a valid https://discord.com/api/webhooks/... URL',
   })
   .optional()
   .or(z.literal(''))
@@ -30,7 +41,7 @@ const createGroupSchema = z.object({
   classroomUrl: optionalUrl,
   meetUrl: optionalUrl,
   discordUrl: optionalUrl,
-  discordWebhookUrl: optionalUrl,
+  discordWebhookUrl: optionalDiscordWebhookUrl,
 })
 
 function slugify(input: string): string {
@@ -53,6 +64,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await getServerSession()
   if (!session) {
     return NextResponse.json(

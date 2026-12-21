@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { and, eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession } from '@/lib/auth'
+import { assertSameOrigin } from '@/lib/security'
 import { getStudyGroupDetail } from '@/lib/study-groups'
 import { sendDiscordWelcomePing } from '@/lib/discord'
 
@@ -15,6 +16,9 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ slug: string; memberId: string }> },
 ) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const { slug, memberId } = await context.params
   const session = await getServerSession()
   if (!session) {

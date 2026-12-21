@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { and, eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession } from '@/lib/auth'
+import { assertSameOrigin } from '@/lib/security'
 
 const applySchema = z.object({
   motivation: z.string().trim().min(15, 'Share a short note (15+ characters) on why you want to join.').max(1200),
@@ -15,6 +16,9 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ slug: string }> },
 ) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const { slug } = await context.params
   const session = await getServerSession()
   if (!session) {

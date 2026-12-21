@@ -3,12 +3,16 @@ import { NextResponse } from 'next/server'
 import { and, eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession } from '@/lib/auth'
+import { assertSameOrigin } from '@/lib/security'
 import { getStudyGroupDetail } from '@/lib/study-groups'
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ slug: string; outputId: string }> },
 ) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const { slug, outputId } = await context.params
   const session = await getServerSession()
   if (!session) {
@@ -19,9 +23,15 @@ export async function DELETE(
   if (!detail) {
     return NextResponse.json({ error: 'Study group not found.' }, { status: 404 })
   }
+  if (!detail.viewer.hasWorkspaceAccess) {
+    return NextResponse.json({ error: 'Not authorized to remove this output.' }, { status: 403 })
+  }
 
   const target = detail.outputs.find((o) => o.id === outputId)
   if (!target) {
+    if (!detail.viewer.canManage) {
+      return NextResponse.json({ error: 'Not authorized to remove this output.' }, { status: 403 })
+    }
     return NextResponse.json({ error: 'Output not found.' }, { status: 404 })
   }
 

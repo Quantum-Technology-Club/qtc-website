@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession } from '@/lib/auth'
+import { isValidDiscordWebhookUrl } from '@/lib/discord'
+import { assertSameOrigin } from '@/lib/security'
 import { getStudyGroupDetail } from '@/lib/study-groups'
 
 const optionalUrl = z
@@ -11,6 +13,16 @@ const optionalUrl = z
   .url('Enter a valid URL')
   .refine((u) => u.startsWith('https://') || u.startsWith('http://'), {
     message: 'URL must use http:// or https://',
+  })
+  .nullable()
+  .optional()
+  .or(z.literal(''))
+
+const optionalDiscordWebhookUrl = z
+  .string()
+  .trim()
+  .refine((u) => isValidDiscordWebhookUrl(u), {
+    message: 'Enter a valid https://discord.com/api/webhooks/... URL',
   })
   .nullable()
   .optional()
@@ -30,7 +42,7 @@ const updateGroupSchema = z.object({
   classroomUrl: optionalUrl,
   meetUrl: optionalUrl,
   discordUrl: optionalUrl,
-  discordWebhookUrl: optionalUrl,
+  discordWebhookUrl: optionalDiscordWebhookUrl,
 })
 
 export async function GET(
@@ -50,6 +62,9 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ slug: string }> },
 ) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
   const { slug } = await context.params
   const session = await getServerSession()
   if (!session) {

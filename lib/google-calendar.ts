@@ -223,7 +223,8 @@ export async function syncStudyGroupEventToCalendar({
       )
     }
     const errText = await res.text().catch(() => '')
-    throw new Error(`Google Calendar API error (${res.status}): ${errText}`)
+    console.error(`Google Calendar API error (${res.status}):`, errText)
+    throw new Error('Google Calendar sync failed. Please try again later.')
   }
 
   const created = (await res.json()) as { id: string; htmlLink?: string }
