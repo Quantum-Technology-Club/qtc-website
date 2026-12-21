@@ -232,9 +232,9 @@ export default async function TeamPage() {
               </div>
 
               <div className="mt-6 grid gap-4 md:grid-cols-2">
-                {leads.map((lead) => (
+                {leads.map((lead, idx) => (
                   <div
-                    key={lead.displayName}
+                    key={`${lead.displayName}-${lead.groups.map((g) => g.slug).join(',')}-${idx}`}
                     className="rounded-[22px] border border-line bg-canvas p-6"
                   >
                     <h3 className="font-display text-xl font-medium text-ink">

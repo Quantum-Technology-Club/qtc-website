@@ -307,9 +307,9 @@ export function StudyGroupsHub({
                   <Link
                     key={group.id}
                     href={`/study-groups/${group.slug}`}
-                    className="group flex flex-col justify-between rounded-[22px] border border-line bg-surface p-7 transition-colors hover:border-ink/30 hover:bg-canvas sm:p-8"
+                    className="group flex min-w-0 flex-col justify-between rounded-[22px] border border-line bg-surface p-6 transition-colors hover:border-ink/30 hover:bg-canvas sm:p-8"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <span
                           className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${statusMeta.pillClass}`}
@@ -322,7 +322,7 @@ export function StudyGroupsHub({
                         </span>
                       </div>
 
-                      <h2 className="mt-6 font-display text-3xl font-medium leading-[1.06] tracking-[-0.03em] text-ink">
+                      <h2 className="mt-6 break-words font-display text-2xl font-medium leading-[1.06] tracking-[-0.03em] text-ink sm:text-3xl">
                         {group.title}
                       </h2>
                       <p className="mt-3 text-[15px] leading-relaxed text-ink-muted">
