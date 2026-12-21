@@ -7,11 +7,21 @@ interface CapturedFrame {
   ts: number
 }
 
+export interface ScreencastOptions {
+  rawDir?: string
+  maxWidth?: number
+  maxHeight?: number
+  quality?: number
+}
+
 export class CdpScreencastRecorder {
   private cdp: CDPSession | null = null
   private readonly rawDir: string
   private readonly framesDir: string
   private readonly concatPath: string
+  private readonly maxWidth: number
+  private readonly maxHeight: number
+  private readonly quality: number
   private frames: CapturedFrame[] = []
   private pendingWrites: Promise<void>[] = []
   private index = 0
@@ -22,13 +32,13 @@ export class CdpScreencastRecorder {
     sessionId: number
   }) => void
 
-  constructor(
-    private readonly page: Page,
-    rawDir: string = path.resolve(process.cwd(), 'recordings', 'raw'),
-  ) {
-    this.rawDir = rawDir
-    this.framesDir = path.join(rawDir, 'frames')
-    this.concatPath = path.join(rawDir, 'frames.ffconcat')
+  constructor(private readonly page: Page, options: ScreencastOptions = {}) {
+    this.rawDir = options.rawDir ?? path.resolve(process.cwd(), 'recordings', 'raw')
+    this.framesDir = path.join(this.rawDir, 'frames')
+    this.concatPath = path.join(this.rawDir, 'frames.ffconcat')
+    this.maxWidth = options.maxWidth ?? 1280
+    this.maxHeight = options.maxHeight ?? 720
+    this.quality = options.quality ?? 92
 
     this.onFrame = (event) => {
       if (!this.running) {
@@ -75,9 +85,9 @@ export class CdpScreencastRecorder {
 
     await this.cdp.send('Page.startScreencast', {
       format: 'jpeg',
-      quality: 92,
-      maxWidth: 1280,
-      maxHeight: 720,
+      quality: this.quality,
+      maxWidth: this.maxWidth,
+      maxHeight: this.maxHeight,
       everyNthFrame: 1,
     })
   }

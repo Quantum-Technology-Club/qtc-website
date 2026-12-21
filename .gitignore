@@ -20,3 +20,4 @@ playwright-report/
 test-results/
 blob-report/
 recordings/raw/
+recordings/raw-mobile/

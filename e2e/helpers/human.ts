@@ -19,7 +19,9 @@ export async function installCursorTracker(page: Page) {
     }
     const w = window as WinState
     if (!w.__qtcCursor) {
-      w.__qtcCursor = { x: 640, y: 360, rx: 640, ry: 360 }
+      const cx = Math.round(window.innerWidth / 2)
+      const cy = Math.round(window.innerHeight / 2)
+      w.__qtcCursor = { x: cx, y: cy, rx: cx, ry: cy }
     }
     let clickScale = 1
     let ringClickScale = 1
@@ -131,6 +133,22 @@ export async function installCursorTracker(page: Page) {
             font-weight: 600;
             line-height: 1.3;
             color: #f8fafc;
+          }
+          @media (max-width: 520px) {
+            #${CAPTION_ID} {
+              left: 12px;
+              right: 12px;
+              bottom: 14px;
+              max-width: none;
+              padding: 8px 12px;
+            }
+            #${CAPTION_ID} .qtc-cap-badge {
+              font-size: 9.5px;
+              margin-bottom: 2px;
+            }
+            #${CAPTION_ID} .qtc-cap-title {
+              font-size: 12px;
+            }
           }
         `
         document.head.appendChild(style)
@@ -343,6 +361,61 @@ export async function humanScrollToLocator(
 ) {
   const target = locator.first()
   await expect(target).toBeVisible({ timeout: 20_000 })
+
+  // Smoothly scroll any scrollable ancestor container (e.g., tall mobile modal inside fixed backdrop) FIRST
+  const scrolledInner = await target.evaluate(
+    (el) =>
+      new Promise<boolean>((resolve) => {
+        let cur: HTMLElement | null = el.parentElement
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+          const st = getComputedStyle(cur)
+          const overflowY = st.overflowY
+          const canScroll =
+            (overflowY === 'auto' || overflowY === 'scroll') &&
+            cur.scrollHeight > cur.clientHeight + 8
+          if (canScroll) {
+            const cRect = cur.getBoundingClientRect()
+            const eRect = el.getBoundingClientRect()
+            if (eRect.top >= cRect.top + 24 && eRect.bottom <= cRect.bottom - 24) {
+              resolve(true)
+              return
+            }
+            const targetTop = Math.max(
+              0,
+              Math.min(
+                cur.scrollHeight - cur.clientHeight,
+                cur.scrollTop + (eRect.top - cRect.top) - (cur.clientHeight - eRect.height) / 2,
+              ),
+            )
+            const startTop = cur.scrollTop
+            const delta = targetTop - startTop
+            if (Math.abs(delta) < 4) {
+              resolve(true)
+              return
+            }
+            const t0 = performance.now()
+            const duration = 560
+            const ease = (t: number) =>
+              t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+            const step = (now: number) => {
+              const p = Math.min(1, (now - t0) / duration)
+              cur!.scrollTop = startTop + delta * ease(p)
+              if (p < 1) requestAnimationFrame(step)
+              else resolve(true)
+            }
+            requestAnimationFrame(step)
+            return
+          }
+          cur = cur.parentElement
+        }
+        resolve(false)
+      }),
+  )
+  if (scrolledInner) {
+    await humanPause(page, 140)
+    return target
+  }
+
   const info = await target.evaluate((el) => {
     const rect = el.getBoundingClientRect()
     let hasStickyAncestor = false
@@ -432,7 +505,12 @@ export async function smoothMoveTo(
   targetY: number,
   durationMs?: number,
 ) {
-  const from = cursorPos.get(page) || { x: 640, y: 360 }
+  const vp = page.viewportSize()
+  const from =
+    cursorPos.get(page) || {
+      x: Math.round((vp?.width ?? 1280) / 2),
+      y: Math.round((vp?.height ?? 720) / 2),
+    }
   const dx = targetX - from.x
   const dy = targetY - from.y
   const dist = Math.hypot(dx, dy)

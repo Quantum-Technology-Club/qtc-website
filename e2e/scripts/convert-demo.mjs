@@ -2,11 +2,18 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
+const isMobile = process.argv.includes('--mobile')
 const repoRoot = path.resolve(import.meta.dirname, '../..')
-const rawDir = path.join(repoRoot, 'recordings', 'raw')
+const rawDir = path.join(repoRoot, 'recordings', isMobile ? 'raw-mobile' : 'raw')
 const concatFile = path.join(rawDir, 'frames.ffconcat')
 const outDir = path.join(repoRoot, 'recordings')
-const outFile = path.join(outDir, 'qtc-full-demo.mp4')
+const outFile = path.join(
+  outDir,
+  isMobile ? 'qtc-mobile-demo.mp4' : 'qtc-full-demo.mp4',
+)
+const scaleFilter = isMobile
+  ? 'scale=780:1688:flags=lanczos,fps=60'
+  : 'scale=1280:720:flags=lanczos,fps=60'
 
 fs.mkdirSync(outDir, { recursive: true })
 
@@ -28,7 +35,7 @@ if (fs.existsSync(concatFile)) {
       '-i',
       concatFile,
       '-vf',
-      'scale=1280:720:flags=lanczos,fps=60',
+      scaleFilter,
       '-c:v',
       'libx264',
       '-preset',
@@ -66,7 +73,7 @@ if (fs.existsSync(concatFile)) {
       '-i',
       input,
       '-vf',
-      'scale=1280:720:flags=lanczos,fps=60',
+      scaleFilter,
       '-c:v',
       'libx264',
       '-preset',

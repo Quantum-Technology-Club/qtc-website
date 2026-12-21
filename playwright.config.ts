@@ -24,12 +24,26 @@ export default defineConfig({
     },
     {
       name: 'demo',
-      testMatch: /demo\/.*\.spec\.ts/,
+      testMatch: /demo\/full-human-demo\.spec\.ts/,
       retries: 0,
       timeout: 300_000,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
+        video: 'off',
+      },
+    },
+    {
+      name: 'demo-mobile',
+      testMatch: /demo\/mobile-human-demo\.spec\.ts/,
+      retries: 0,
+      timeout: 300_000,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
         video: 'off',
       },
     },
