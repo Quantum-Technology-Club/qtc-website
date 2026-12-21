@@ -1,5 +1,3 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
 import {
   cleanupTestData,
@@ -8,19 +6,19 @@ import {
 } from '../helpers/auth-seed'
 import {
   humanClick,
-  humanInspectPage,
+  humanCruisePage,
   humanPause,
   humanSelect,
-  humanSmoothScroll,
+  humanSlowScrollTo,
   humanType,
+  humanWaitForRoute,
   installCursorTracker,
   setDemoCaption,
   smoothMoveTo,
 } from '../helpers/human'
+import { CdpScreencastRecorder } from '../helpers/screencast'
 
 const VQA_SLUG = 'variational-quantum-algorithms'
-const RAW_DIR = path.resolve(process.cwd(), 'recordings', 'raw')
-const RAW_OUT = path.join(RAW_DIR, 'qtc-full-demo.webm')
 
 function trackErrors(page: Page) {
   const pageErrors: string[] = []
@@ -28,7 +26,7 @@ function trackErrors(page: Page) {
   return pageErrors
 }
 
-test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
+test.describe('QTC Website — Smooth 60fps Human-Pace Full Feature Demo', () => {
   const marker = `DEMO-${Date.now().toString().slice(-5)}`
   const memberEmail = `e2e-demo-member-${marker.toLowerCase()}@qtc.test`
   const adminEmail = `e2e-demo-admin-${marker.toLowerCase()}@qtc.test`
@@ -39,7 +37,6 @@ test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
 
   test.beforeAll(async () => {
     await cleanupTestData()
-    fs.mkdirSync(RAW_DIR, { recursive: true })
   })
 
   test.afterAll(async () => {
@@ -47,10 +44,10 @@ test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
     await closePool()
   })
 
-  test('Full feature walkthrough with smooth cursor tracker and captions', async ({
+  test('Continuous zero-jump 60fps walkthrough of all QTC features', async ({
     browser,
   }) => {
-    test.setTimeout(240_000)
+    test.setTimeout(300_000)
 
     const memberSession = await createTestUserSession({
       name: 'Amine Benali',
@@ -65,151 +62,204 @@ test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
 
     const context = await browser.newContext({
       viewport: { width: 1280, height: 720 },
-      recordVideo: { dir: RAW_DIR, size: { width: 1280, height: 720 } },
       permissions: ['clipboard-read', 'clipboard-write'],
       colorScheme: 'light',
     })
     const page = await context.newPage()
     const pageErrors = trackErrors(page)
+    const recorder = new CdpScreencastRecorder(page)
 
     try {
       await installCursorTracker(page)
-
-      // ─── Chapter 1: Pixel Glitch Hero & Scroll Reveal ──────────────────
       await page.goto('/', { waitUntil: 'load' })
+      await recorder.start()
+
+      const headerNav = page.getByRole('navigation', { name: 'Main navigation' })
+      const brandHome = page.getByRole('banner').getByRole('link', {
+        name: /Quantum Technology Club logo|QTC Algeria/i,
+      })
+
+      // ─── Chapter 1: Pixel Glitch Hero & Slow Continuous Scroll Reveal ───
       await setDemoCaption(
         page,
         '01 / PIXEL GLITCH HERO',
-        'QTC Hero — dancing pixel aperture revealing the logo on scroll',
+        'Dancing pixel aperture dissolving smoothly as you scroll',
       )
       await humanPause(page, 2100)
-      await humanSmoothScroll(page, 520, 700)
-      await humanSmoothScroll(page, 1020, 950)
-      await humanPause(page, 700)
+      await humanSlowScrollTo(page, 1180, 3400)
+      await humanPause(page, 500)
 
-      // ─── Chapter 2: Quantum Particle Field & Light / Dark Mode ─────────
+      // ─── Chapter 2: Quantum Particle Field & Light / Dark Mode ──────────
       await setDemoCaption(
         page,
         '02 / PARTICLES & THEME',
         'Interactive qubit particle field + instant Light / Dark mode',
       )
+      await humanSlowScrollTo(page, 1850, 1900)
+      await humanPause(page, 400)
+
       const canvas = page.locator('canvas').first()
-      await canvas.scrollIntoViewIfNeeded()
-      await humanPause(page, 500)
-      const box = await canvas.boundingBox()
-      if (box) {
-        await smoothMoveTo(page, box.x + box.width * 0.25, box.y + box.height * 0.4)
-        await humanPause(page, 400)
-        await smoothMoveTo(page, box.x + box.width * 0.65, box.y + box.height * 0.55)
-        await humanPause(page, 350)
-      }
-      const q1Btn = page.getByRole('button', { name: /Q1/i }).first()
-      if ((await q1Btn.count()) > 0 && (await q1Btn.isVisible())) {
-        await humanClick(page, q1Btn)
-        await humanPause(page, 850)
-        await page.keyboard.press('Escape')
-        await humanPause(page, 350)
+      if ((await canvas.count()) > 0 && (await canvas.isVisible())) {
+        const box = await canvas.boundingBox()
+        if (box) {
+          await smoothMoveTo(
+            page,
+            box.x + box.width * 0.24,
+            box.y + box.height * 0.42,
+            950,
+          )
+          await humanPause(page, 260)
+          await smoothMoveTo(
+            page,
+            box.x + box.width * 0.68,
+            box.y + box.height * 0.56,
+            1050,
+          )
+          await humanPause(page, 260)
+        }
       }
 
+      const q1Btn = page.getByRole('button', { name: /Q1/i }).first()
+      if ((await q1Btn.count()) > 0 && (await q1Btn.isVisible())) {
+        await humanClick(page, q1Btn, 260)
+        await humanPause(page, 950)
+        await page.keyboard.press('Escape')
+        await humanPause(page, 380)
+      }
+
+      // Smoothly glide back up to top & toggle Dark Mode
+      await humanSlowScrollTo(page, 0, 2200)
+      await humanPause(page, 350)
       const toDark = page.getByRole('button', {
         name: /Switch to dark mode|Toggle color theme/i,
       })
-      await humanClick(page, toDark)
-      await humanSmoothScroll(page, 0, 750)
-      await humanPause(page, 1200)
-      await humanSmoothScroll(page, 980, 750)
-      await humanPause(page, 700)
+      await humanClick(page, toDark, 300)
+      await humanPause(page, 900)
+      await humanSlowScrollTo(page, 1180, 2600)
+      await humanPause(page, 550)
+      await humanSlowScrollTo(page, 0, 1900)
+      await humanPause(page, 350)
       const toLight = page.getByRole('button', {
         name: /Switch to light mode|Toggle color theme/i,
       })
-      await humanClick(page, toLight)
-      await humanPause(page, 600)
+      await humanClick(page, toLight, 280)
+      await humanPause(page, 500)
 
-      // ─── Chapter 3: Dynamic Events & 3 Campus Poles ────────────────────
+      // ─── Chapter 3: Dynamic Events & 3 Campus Poles via Header Nav ──────
       await setDemoCaption(
         page,
         '03 / EVENTS & POLES',
         'Dynamic Qiskit Fall Fest 2026 & unified 3-campus structure',
       )
-      await page.goto('/events', { waitUntil: 'load' })
+      await humanClick(page, headerNav.getByRole('link', { name: 'Events' }))
+      await humanWaitForRoute(page, '/events')
       await expect(page.getByText('Qiskit Fall Fest 2026').first()).toBeVisible()
-      await humanInspectPage(page, 950)
+      await humanCruisePage(page, { maxY: 680, speedPxPerSec: 210, pauseAtBottomMs: 600 })
 
-      await page.goto('/team', { waitUntil: 'load' })
+      await humanClick(page, headerNav.getByRole('link', { name: 'Team' }))
+      await humanWaitForRoute(page, '/team')
       await expect(page.getByText('QTC USTHB').first()).toBeVisible()
       await expect(page.getByText('QTC ESI Alger').first()).toBeVisible()
       await expect(page.getByText('QTC Constantine 2').first()).toBeVisible()
-      await humanInspectPage(page, 1000)
+      await humanCruisePage(page, { maxY: 820, speedPxPerSec: 210, pauseAtBottomMs: 650 })
 
-      // ─── Chapter 4: Study Groups Hub & Constellation View ──────────────
+      // ─── Chapter 4: Study Groups Hub & Constellation View ───────────────
       await setDemoCaption(
         page,
         '04 / STUDY GROUPS HUB',
         'Filter Open, Active & Finished tracks + Constellation view',
       )
-      await page.goto('/study-groups', { waitUntil: 'load' })
-      await humanPause(page, 700)
+      await humanClick(page, headerNav.getByRole('link', { name: 'Study Groups' }))
+      await humanWaitForRoute(page, '/study-groups')
+      await humanPause(page, 550)
+
       const statusFilter = page.getByRole('group', {
         name: 'Filter study groups by status',
       })
       await humanClick(page, statusFilter.getByRole('button', { name: 'Open (2)' }))
-      await humanPause(page, 550)
+      await humanPause(page, 500)
       await humanClick(
         page,
         statusFilter.getByRole('button', { name: 'Closed (Active) (1)' }),
       )
-      await humanPause(page, 550)
+      await humanPause(page, 500)
       await humanClick(
         page,
         statusFilter.getByRole('button', { name: 'Finished (1)' }),
       )
-      await humanPause(page, 550)
+      await humanPause(page, 500)
       await humanClick(page, statusFilter.getByRole('button', { name: 'All (4)' }))
       await humanType(page, page.locator('#study-groups-search'), 'Post-Quantum', 38)
-      await humanPause(page, 600)
+      await humanPause(page, 550)
       await humanType(page, page.locator('#study-groups-search'), '', 10)
-      await humanPause(page, 350)
+      await humanPause(page, 300)
 
       const viewMode = page.getByRole('group', { name: 'View mode' })
       await humanClick(page, viewMode.getByRole('button', { name: 'Constellation' }))
       await expect(page.locator('main canvas')).toBeVisible()
-      await humanPause(page, 1200)
+      const constCanvas = page.locator('main canvas').first()
+      const cBox = await constCanvas.boundingBox()
+      if (cBox) {
+        await smoothMoveTo(
+          page,
+          cBox.x + cBox.width * 0.35,
+          cBox.y + cBox.height * 0.48,
+          800,
+        )
+        await humanPause(page, 350)
+        await smoothMoveTo(
+          page,
+          cBox.x + cBox.width * 0.65,
+          cBox.y + cBox.height * 0.44,
+          850,
+        )
+      }
+      await humanPause(page, 600)
       await humanClick(page, viewMode.getByRole('button', { name: 'Grid' }))
-      await humanPause(page, 500)
+      await humanPause(page, 450)
 
-      // ─── Chapter 5: Publications Archive ───────────────────────────────
+      // ─── Chapter 5: Publications Archive ────────────────────────────────
       await setDemoCaption(
         page,
         '05 / PUBLICATIONS',
         'Public research outputs archive — filter, search & copy citations',
       )
-      await page.goto('/publications', { waitUntil: 'load' })
-      await humanPause(page, 650)
+      await humanClick(page, headerNav.getByRole('link', { name: 'Publications' }))
+      await humanWaitForRoute(page, '/publications')
+      await humanPause(page, 500)
+
       const preprintBtn = page.getByRole('button', { name: /^Preprints/i }).first()
       if ((await preprintBtn.count()) > 0 && (await preprintBtn.isVisible())) {
         await humanClick(page, preprintBtn)
-        await humanPause(page, 600)
+        await humanPause(page, 520)
       }
       const allBtn = page.getByRole('button', { name: /^All/i }).first()
       if ((await allBtn.count()) > 0 && (await allBtn.isVisible())) {
         await humanClick(page, allBtn)
-        await humanPause(page, 500)
+        await humanPause(page, 420)
       }
       const citeBtn = page.getByRole('button', { name: /Copy/i }).first()
       if ((await citeBtn.count()) > 0 && (await citeBtn.isVisible())) {
         await humanClick(page, citeBtn)
-        await humanPause(page, 700)
+        await humanPause(page, 600)
       }
+      await humanCruisePage(page, { maxY: 620, speedPxPerSec: 230, pauseAtBottomMs: 400 })
 
-      // ─── Chapter 6: Apply → Approve → Unlocked Workspace ───────────────
+      // ─── Chapter 6: Apply → Lead Approve → Unlocked Workspace ───────────
       await setDemoCaption(
         page,
         '06 / APPLY & UNLOCK',
         'Member applies → Lead approves → Private workspace unlocks',
       )
       await context.addCookies([memberSession.cookie])
-      await page.goto(`/study-groups/${VQA_SLUG}`, { waitUntil: 'load' })
-      await humanPause(page, 700)
+      await humanClick(page, headerNav.getByRole('link', { name: 'Study Groups' }))
+      await humanWaitForRoute(page, '/study-groups')
+      await humanClick(
+        page,
+        page.locator(`main a[href="/study-groups/${VQA_SLUG}"]`).first(),
+      )
+      await humanWaitForRoute(page, `/study-groups/${VQA_SLUG}`)
+      await humanPause(page, 600)
 
       await humanType(
         page,
@@ -233,9 +283,10 @@ test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
       await expect(
         page.getByRole('heading', { name: 'Application pending review' }),
       ).toBeVisible()
-      await humanPause(page, 850)
+      await humanPause(page, 700)
 
-      // Switch to Lead/Admin HttpOnly cookie to approve applicant & unlock workspace
+      // Smoothly return to top before reloading as Lead/Admin
+      await humanSlowScrollTo(page, 0, 950)
       await context.addCookies([adminSession.cookie])
       await page.reload({ waitUntil: 'load' })
       await setDemoCaption(
@@ -243,6 +294,8 @@ test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
         '06 / LEAD APPROVAL',
         'Approving applicant — unlocks Classroom, Meet & Discord links',
       )
+      await humanPause(page, 500)
+
       const leadRail = page.getByRole('complementary', {
         name: 'Study group membership and workspace',
       })
@@ -253,7 +306,7 @@ test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
         .last()
       await humanClick(page, appCard.getByRole('button', { name: 'Approve' }))
       await expect(page.getByRole('status')).toContainText('Member approved')
-      await humanPause(page, 900)
+      await humanPause(page, 750)
 
       // Add a weekly session & trigger Calendar sync
       const schedule = page.locator('#schedule')
@@ -276,14 +329,14 @@ test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
       await expect(
         schedule.getByRole('heading', { name: demoSessionTitle }),
       ).toBeVisible()
-      await humanPause(page, 650)
+      await humanPause(page, 550)
 
       const syncBtn = schedule
         .getByRole('button', { name: 'Sync to Calendar' })
         .first()
       if ((await syncBtn.count()) > 0 && (await syncBtn.isVisible())) {
         await humanClick(page, syncBtn)
-        await humanPause(page, 950)
+        await humanPause(page, 850)
       }
 
       // Publish a research output on the track
@@ -298,26 +351,26 @@ test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
         page,
         outputsSection.getByPlaceholder('Title of paper, slides, notes, or repo'),
         demoOutputTitle,
-        24,
+        22,
       )
       await humanSelect(page, outputsSection.locator('select'), 'notes')
       await humanType(
         page,
         outputsSection.getByPlaceholder('https://arxiv.org/… or GitHub / PDF URL'),
         'https://example.com/qtc-vqe-demo-notes',
-        18,
+        16,
       )
       await humanType(
         page,
         outputsSection.getByPlaceholder('Authors / Contributors'),
         'Amine Benali, Hoceyne Souala',
-        22,
+        20,
       )
       await humanType(
         page,
         outputsSection.getByPlaceholder('Concise summary of results or contents.'),
         'Live demo benchmark notes published straight from the workspace.',
-        18,
+        16,
       )
       await humanClick(
         page,
@@ -326,72 +379,78 @@ test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
       await expect(
         outputsSection.getByRole('heading', { name: demoOutputTitle }),
       ).toBeVisible()
-      await humanPause(page, 900)
+      await humanPause(page, 700)
 
-      // ─── Chapter 7: Launch a Study Group ───────────────────────────────
+      // ─── Chapter 7: Launch a Study Group via Header Nav ─────────────────
       await setDemoCaption(
         page,
         '07 / LAUNCH TRACK',
         'Launching a new QTC study group with gated workspace links',
       )
-      await page.goto('/study-groups', { waitUntil: 'load' })
+      await humanSlowScrollTo(page, 0, 1200)
+      await humanClick(page, headerNav.getByRole('link', { name: 'Study Groups' }))
+      await humanWaitForRoute(page, '/study-groups')
       await humanClick(page, page.getByRole('button', { name: 'Launch a group' }))
+
       const dialog = page.getByRole('dialog', { name: 'Launch a Study Group' })
       await expect(dialog).toBeVisible()
-      await humanType(page, dialog.getByLabel('Track title'), demoGroupTitle, 24)
+      await humanPause(page, 350)
+      await humanType(page, dialog.getByLabel('Track title'), demoGroupTitle, 22)
       await humanType(
         page,
         dialog.getByLabel('Short tagline'),
         'Hands-on tensor-network & noisy circuit simulation track.',
-        18,
+        16,
       )
       await humanType(
         page,
         dialog.getByLabel('Overview'),
         'Collaborative QTC cohort building open notebooks and reproducible benchmarks.',
-        16,
+        15,
       )
       await humanType(
         page,
         dialog.getByLabel('Target output / goal'),
         'Publish a shared GitHub repository and seminar deck.',
-        18,
+        16,
       )
-      await humanType(page, dialog.getByLabel('Topic'), 'Quantum Simulation', 24)
+      await humanType(page, dialog.getByLabel('Topic'), 'Quantum Simulation', 22)
       await humanType(
         page,
         dialog.getByLabel('Time commitment'),
         '2 hrs / week · 6 weeks',
-        24,
+        22,
       )
       await humanClick(page, dialog.getByRole('button', { name: 'Launch group' }))
       await page.waitForURL((u) => u.pathname.startsWith('/study-groups/e2e-'))
+      await page.waitForLoadState('load')
       await expect(
         page.getByRole('heading', { name: demoGroupTitle }),
       ).toBeVisible()
-      await humanPause(page, 1000)
+      await humanPause(page, 900)
 
-      // ─── Chapter 8: Super Admin Studio ─────────────────────────────────
+      // ─── Chapter 8: Super Admin Studio via Header Nav ───────────────────
       await setDemoCaption(
         page,
         '08 / SUPER ADMIN STUDIO',
         'Managing Events, 3 Campus Poles, Groups, Publications & Users',
       )
-      await page.goto('/admin', { waitUntil: 'load' })
+      await humanSlowScrollTo(page, 0, 900)
+      await humanClick(page, headerNav.getByRole('link', { name: 'Admin' }))
+      await humanWaitForRoute(page, '/admin')
       await expect(
         page.getByRole('heading', { name: 'Manage QTC' }),
       ).toBeVisible()
-      await humanPause(page, 850)
+      await humanPause(page, 650)
 
-      // Events tab: quick glance
       const newEventBtn = page.getByRole('button', { name: /New event/i }).first()
       if ((await newEventBtn.count()) > 0 && (await newEventBtn.isVisible())) {
         await humanClick(page, newEventBtn)
-        await humanPause(page, 500)
+        await humanPause(page, 400)
         const titleInput = page.getByPlaceholder(/Qiskit Fall Fest/i).first()
         if ((await titleInput.count()) > 0 && (await titleInput.isVisible())) {
-          await humanType(page, titleInput, demoEventTitle, 26)
-          await humanPause(page, 500)
+          await humanType(page, titleInput, demoEventTitle, 24)
+          await humanPause(page, 450)
         }
         const cancelBtn = page.getByRole('button', { name: 'Cancel' }).first()
         if ((await cancelBtn.count()) > 0 && (await cancelBtn.isVisible())) {
@@ -399,7 +458,6 @@ test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
         }
       }
 
-      // Tour all remaining Super Admin tabs cleanly
       for (const tabPattern of [
         /^Poles\s*\d+/i,
         /^Study Groups\s*\d+/i,
@@ -410,29 +468,25 @@ test.describe('QTC Website — Human-Pace Full Feature Demo', () => {
         const tabBtn = page.getByRole('button', { name: tabPattern }).first()
         if ((await tabBtn.count()) > 0 && (await tabBtn.isVisible())) {
           await humanClick(page, tabBtn)
-          await humanPause(page, 800)
+          await humanPause(page, 700)
         }
       }
 
-      // Return home for clean finale
+      // Smooth return home via header brand link for clean finale
       await setDemoCaption(
         page,
         '09 / COMPLETE',
-        'HttpOnly cookies, frontend-only gate & flat modern QTC experience',
+        'True 60fps capture · HttpOnly cookies · Flat QTC design',
       )
-      await page.goto('/', { waitUntil: 'load' })
+      await humanSlowScrollTo(page, 0, 800)
+      await humanClick(page, brandHome)
+      await humanWaitForRoute(page, '/')
       await humanPause(page, 1800)
 
       expect(pageErrors).toEqual([])
     } finally {
-      const video = page.video()
+      await recorder.stop()
       await context.close()
-      if (video) {
-        const recordedPath = await video.path()
-        if (fs.existsSync(recordedPath)) {
-          fs.copyFileSync(recordedPath, RAW_OUT)
-        }
-      }
     }
   })
 })
