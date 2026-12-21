@@ -3,6 +3,8 @@ import {
   cleanupTestData,
   closePool,
   createTestUserSession,
+  frontendApiHeaders,
+  mintFrontendGateCookie,
 } from './helpers/auth-seed'
 
 const VQA_SLUG = 'variational-quantum-algorithms'
@@ -549,8 +551,9 @@ test.describe('Study Groups & Publications E2E', () => {
     const outsiderCtx = await browser.newContext()
 
     try {
-      await adminCtx.addCookies([adminSession.cookie])
-      await outsiderCtx.addCookies([outsiderSession.cookie])
+      await adminCtx.addCookies([adminSession.cookie, mintFrontendGateCookie()])
+      await outsiderCtx.addCookies([outsiderSession.cookie, mintFrontendGateCookie()])
+      const gateHeaders = frontendApiHeaders()
 
       const badWebhookUrls = [
         'http://127.0.0.1:9999/hook',
@@ -559,6 +562,7 @@ test.describe('Study Groups & Publications E2E', () => {
 
       for (const badUrl of badWebhookUrls) {
         const postRes = await adminCtx.request.post('/api/study-groups', {
+          headers: gateHeaders,
           data: {
             title: 'E2E Bad Webhook Group',
             tagline: 'Should be rejected by strict Discord webhook validator.',
@@ -576,6 +580,7 @@ test.describe('Study Groups & Publications E2E', () => {
         const patchRes = await adminCtx.request.patch(
           `/api/study-groups/${VQA_SLUG}`,
           {
+            headers: gateHeaders,
             data: { discordWebhookUrl: badUrl },
           },
         )
@@ -585,26 +590,27 @@ test.describe('Study Groups & Publications E2E', () => {
       // Unauthorized member deleting a nonexistent/foreign output must receive 403 (not 404)
       const unauthDeleteRes = await outsiderCtx.request.delete(
         `/api/study-groups/${VQA_SLUG}/outputs/nonexistent-output-id`,
+        { headers: gateHeaders },
       )
       expect(unauthDeleteRes.status()).toBe(403)
 
       // Cross-origin CSRF guard on study group event DELETE and calendar-sync POST
       const evilDeleteEventRes = await adminCtx.request.delete(
         `/api/study-groups/${VQA_SLUG}/events/fake-id`,
-        { headers: { Origin: 'https://evil.example.com' } },
+        { headers: { ...gateHeaders, Origin: 'https://evil.example.com' } },
       )
       expect(evilDeleteEventRes.status()).toBe(403)
-      expect(await evilDeleteEventRes.text()).toContain(
-        'Cross-origin request forbidden',
+      expect(await evilDeleteEventRes.text()).toMatch(
+        /Cross-origin request forbidden|Invalid request origin/,
       )
 
       const evilCalendarSyncRes = await outsiderCtx.request.post(
         `/api/study-groups/${VQA_SLUG}/calendar-sync`,
-        { headers: { Origin: 'https://evil.example.com' } },
+        { headers: { ...gateHeaders, Origin: 'https://evil.example.com' } },
       )
       expect(evilCalendarSyncRes.status()).toBe(403)
-      expect(await evilCalendarSyncRes.text()).toContain(
-        'Cross-origin request forbidden',
+      expect(await evilCalendarSyncRes.text()).toMatch(
+        /Cross-origin request forbidden|Invalid request origin/,
       )
 
       // Spoofed X-Forwarded-Host must not bypass same-origin check
@@ -612,6 +618,7 @@ test.describe('Study Groups & Publications E2E', () => {
         `/api/study-groups/${VQA_SLUG}/apply`,
         {
           headers: {
+            ...gateHeaders,
             Origin: 'https://evil.example.com',
             'X-Forwarded-Host': 'evil.example.com',
           },
@@ -627,6 +634,7 @@ test.describe('Study Groups & Publications E2E', () => {
       // Admin deleting a nonexistent event must return 404
       const missingEventRes = await adminCtx.request.delete(
         `/api/study-groups/${VQA_SLUG}/events/nonexistent-id`,
+        { headers: gateHeaders },
       )
       expect(missingEventRes.status()).toBe(404)
     } finally {

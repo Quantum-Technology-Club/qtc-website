@@ -1,4 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
+import { frontendApiHeaders, mintFrontendGateCookie } from './helpers/auth-seed'
+
+function gatedRequestHeaders(extra: Record<string, string> = {}) {
+  const gate = mintFrontendGateCookie()
+  return {
+    ...frontendApiHeaders(),
+    cookie: `${gate.name}=${gate.value}`,
+    ...extra,
+  }
+}
 
 const ROUTES = [
   '/',
@@ -233,7 +243,7 @@ test.describe('All routes load cleanly without errors or horizontal overflow', (
 
 test.describe('Anonymous security gating (API)', () => {
   test('GET /api/study-groups returns 4 seeded groups without private links', async ({ request }) => {
-    const res = await request.get('/api/study-groups')
+    const res = await request.get('/api/study-groups', { headers: gatedRequestHeaders() })
     expect(res.status()).toBe(200)
 
     const body = (await res.json()) as { groups: unknown[] }
@@ -254,7 +264,9 @@ test.describe('Anonymous security gating (API)', () => {
   })
 
   test('GET /api/study-groups/variational-quantum-algorithms gates workspace', async ({ request }) => {
-    const res = await request.get('/api/study-groups/variational-quantum-algorithms')
+    const res = await request.get('/api/study-groups/variational-quantum-algorithms', {
+      headers: gatedRequestHeaders(),
+    })
     expect(res.status()).toBe(200)
 
     const body = (await res.json()) as { group: { workspace: unknown } }
@@ -266,7 +278,7 @@ test.describe('Anonymous security gating (API)', () => {
   })
 
   test('GET /api/poles returns 3 seeded poles with membershipFormUrl redacted', async ({ request }) => {
-    const res = await request.get('/api/poles')
+    const res = await request.get('/api/poles', { headers: gatedRequestHeaders() })
     expect(res.status()).toBe(200)
 
     const body = (await res.json()) as {
@@ -285,7 +297,7 @@ test.describe('Anonymous security gating (API)', () => {
   })
 
   test('GET /api/events includes upcoming qiskit-fall-fest-2026', async ({ request }) => {
-    const res = await request.get('/api/events')
+    const res = await request.get('/api/events', { headers: gatedRequestHeaders() })
     expect(res.status()).toBe(200)
 
     const body = (await res.json()) as {
@@ -299,12 +311,13 @@ test.describe('Anonymous security gating (API)', () => {
   })
 
   test('protected endpoints return 401 when unauthenticated', async ({ request }) => {
-    const adminRes = await request.get('/api/admin/overview')
+    const adminRes = await request.get('/api/admin/overview', { headers: gatedRequestHeaders() })
     expect(adminRes.status()).toBe(401)
 
     const applyRes = await request.post(
       '/api/study-groups/variational-quantum-algorithms/apply',
       {
+        headers: gatedRequestHeaders(),
         data: {
           motivation: 'I want to contribute to VQA experiments and weekly benchmarks.',
           background: 'CS student familiar with Python and linear algebra',
@@ -316,7 +329,7 @@ test.describe('Anonymous security gating (API)', () => {
 
     const calendarRes = await request.post(
       '/api/study-groups/variational-quantum-algorithms/calendar-sync',
-      { data: {} },
+      { headers: gatedRequestHeaders(), data: {} },
     )
     expect(calendarRes.status()).toBe(401)
   })
@@ -331,7 +344,7 @@ test.describe('Anonymous security gating (API)', () => {
     expect(pageHeaders['permissions-policy']).toContain('camera=()')
     expect(pageHeaders['x-powered-by']).toBeUndefined()
 
-    const apiRes = await request.get('/api/study-groups')
+    const apiRes = await request.get('/api/study-groups', { headers: gatedRequestHeaders() })
     expect(apiRes.status()).toBe(200)
     expect(apiRes.headers()['cache-control']).toContain('no-store')
     expect(apiRes.headers()['x-powered-by']).toBeUndefined()
@@ -339,7 +352,7 @@ test.describe('Anonymous security gating (API)', () => {
     const crossOriginRes = await request.post(
       '/api/study-groups/variational-quantum-algorithms/apply',
       {
-        headers: { Origin: 'https://evil.example.com' },
+        headers: gatedRequestHeaders({ Origin: 'https://evil.example.com' }),
         data: {
           motivation: 'Cross-origin CSRF regression probe.',
           background: 'CS student',

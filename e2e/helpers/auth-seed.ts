@@ -47,6 +47,35 @@ export function signBetterAuthCookie(token: string): string {
   return encodeURIComponent(`${token}.${sig}`)
 }
 
+export function mintFrontendGateToken(ttlMs: number = 12 * 60 * 60 * 1000): string {
+  const expiresAt = Date.now() + ttlMs
+  const nonce = crypto.randomBytes(16).toString('hex')
+  const payload = `v1.${expiresAt}.${nonce}`
+  const sig = crypto.createHmac('sha256', authSecret).update(payload).digest('hex')
+  return `${payload}.${sig}`
+}
+
+export function mintFrontendGateCookie(domain = 'localhost') {
+  const expiresAt = Date.now() + 12 * 60 * 60 * 1000
+  return {
+    name: 'qtc_frontend_gate',
+    value: mintFrontendGateToken(),
+    domain,
+    path: '/',
+    httpOnly: true,
+    sameSite: 'Strict' as const,
+    expires: Math.floor(expiresAt / 1000),
+  }
+}
+
+export function frontendApiHeaders(origin = 'http://localhost:3000'): Record<string, string> {
+  return {
+    'x-qtc-client': 'frontend',
+    'sec-fetch-site': 'same-origin',
+    origin,
+  }
+}
+
 export async function createTestUserSession({
   name,
   email,

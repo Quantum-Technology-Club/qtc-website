@@ -3,7 +3,17 @@ import {
   cleanupTestData,
   closePool,
   createTestUserSession,
+  frontendApiHeaders,
+  mintFrontendGateCookie,
 } from './helpers/auth-seed'
+
+function gatedHeaders() {
+  const gate = mintFrontendGateCookie()
+  return {
+    ...frontendApiHeaders(),
+    cookie: `${gate.name}=${gate.value}`,
+  }
+}
 
 const TEST_FORM_URL =
   'https://docs.google.com/forms/d/e/e2e-test-form/viewform'
@@ -40,10 +50,11 @@ test.describe('Super Admin Studio — Events & Campus Poles', () => {
     expect(html).not.toContain('meet.google.com')
 
     // Admin API routes must return 401 when unauthenticated
-    const overviewRes = await request.get('/api/admin/overview')
+    const overviewRes = await request.get('/api/admin/overview', { headers: gatedHeaders() })
     expect(overviewRes.status()).toBe(401)
 
     const createEventRes = await request.post('/api/admin/events', {
+      headers: gatedHeaders(),
       data: {
         title: 'E2E Unauthorized Event',
         category: 'Workshop',
@@ -57,6 +68,7 @@ test.describe('Super Admin Studio — Events & Campus Poles', () => {
     expect(createEventRes.status()).toBe(401)
 
     const createPoleRes = await request.post('/api/admin/poles', {
+      headers: gatedHeaders(),
       data: {
         name: 'E2E Unauthorized Pole',
         institution: 'Unauthorized University',
@@ -87,7 +99,9 @@ test.describe('Super Admin Studio — Events & Campus Poles', () => {
     await expect(page.getByText(/Access restricted/)).toBeVisible()
     await expect(page.getByText(member.email)).toBeVisible()
 
-    const overviewRes = await context.request.get('/api/admin/overview')
+    const overviewRes = await context.request.get('/api/admin/overview', {
+      headers: frontendApiHeaders(),
+    })
     expect(overviewRes.status()).toBe(403)
   })
 
@@ -192,7 +206,7 @@ test.describe('Super Admin Studio — Events & Campus Poles', () => {
     ).toBeVisible()
 
     // Confirm unpublished event disappears from GET /api/events
-    const publicEventsRes = await request.get('/api/events')
+    const publicEventsRes = await request.get('/api/events', { headers: gatedHeaders() })
     expect(publicEventsRes.ok()).toBe(true)
     const publicEvents = await publicEventsRes.json()
     const allPublicTitles = [
@@ -332,7 +346,7 @@ test.describe('Super Admin Studio — Events & Campus Poles', () => {
 
     // Verify public API includes E2E QTC Oran with membershipFormUrl hidden (null)
     const getOranPublic = async () => {
-      const res = await request.get('/api/poles')
+      const res = await request.get('/api/poles', { headers: gatedHeaders() })
       expect(res.ok()).toBe(true)
       const data = await res.json()
       return (data.poles ?? []).find(
@@ -482,9 +496,11 @@ test.describe('Super Admin Studio — Events & Campus Poles', () => {
     expect(pageErrors).toEqual([])
 
     // Self-demotion guard must return 409
+    const gh = frontendApiHeaders()
     const demoteRes = await context.request.patch(
       `/api/admin/users/${admin.userId}`,
       {
+        headers: gh,
         data: { role: 'member' },
       },
     )
@@ -495,33 +511,36 @@ test.describe('Super Admin Studio — Events & Campus Poles', () => {
     // Nonexistent resource IDs must return 404 on admin PATCH / DELETE
     const missingId = 'e2e-does-not-exist-0000'
     expect(
-      (await context.request.delete(`/api/admin/events/${missingId}`)).status(),
+      (await context.request.delete(`/api/admin/events/${missingId}`, { headers: gh })).status(),
     ).toBe(404)
     expect(
       (
         await context.request.patch(`/api/admin/events/${missingId}`, {
+          headers: gh,
           data: { title: 'Ghost Event' },
         })
       ).status(),
     ).toBe(404)
     expect(
-      (await context.request.delete(`/api/admin/poles/${missingId}`)).status(),
+      (await context.request.delete(`/api/admin/poles/${missingId}`, { headers: gh })).status(),
     ).toBe(404)
     expect(
       (
         await context.request.patch(`/api/admin/poles/${missingId}`, {
+          headers: gh,
           data: { name: 'Ghost Pole' },
         })
       ).status(),
     ).toBe(404)
     expect(
       (
-        await context.request.delete(`/api/admin/study-groups/${missingId}`)
+        await context.request.delete(`/api/admin/study-groups/${missingId}`, { headers: gh })
       ).status(),
     ).toBe(404)
     expect(
       (
         await context.request.patch(`/api/admin/users/${missingId}`, {
+          headers: gh,
           data: { role: 'member' },
         })
       ).status(),
