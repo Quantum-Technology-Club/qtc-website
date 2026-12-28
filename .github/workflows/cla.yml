@@ -1,0 +1,46 @@
+name: "CLA Assistant"
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize, reopened]
+
+# Explicit minimum permissions needed to post CLA prompts, update commit statuses,
+# and commit recorded signatures to the dedicated `cla-signatures` branch.
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  CLAAssistant:
+    runs-on: ubuntu-latest
+    # Run on pull_request_target events, or on PR comments containing the CLA signature / recheck command.
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (
+        github.event.issue.pull_request != null &&
+        (
+          contains(github.event.comment.body, 'I have read the CLA Document and I hereby sign the CLA') ||
+          contains(github.event.comment.body, 'recheck')
+        )
+      )
+    steps:
+      - name: "CLA Assistant"
+        # `contributor-assistant/github-action@v2.6.1` is the official latest v2 release
+        # of `cla-assistant/github-action` (updated for Node 20 GitHub Actions runners).
+        uses: contributor-assistant/github-action@v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Uses GITHUB_TOKEN directly when `cla-signatures` is unprotected;
+          # automatically prefers a repo PERSONAL_ACCESS_TOKEN secret if configured.
+          PERSONAL_ACCESS_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN || secrets.GITHUB_TOKEN }}
+        with:
+          path-to-signatures: 'signatures/version1/cla.json'
+          path-to-document: 'https://github.com/Quantum-Technology-Club/qtc-website/blob/main/CLA.md'
+          branch: 'cla-signatures'
+          custom-pr-sign-comment: 'I have read the CLA Document and I hereby sign the CLA'
+          lock-pullrequest-aftermerge: false
+          allowlist: 'dependabot[bot],github-actions[bot]'

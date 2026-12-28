@@ -1,0 +1,25 @@
+name: Feature Request
+description: Propose a new feature, study-group capability, or UX improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What problem does this solve for QTC members, chapter leads, or visitors?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the feature, pages/APIs affected, and expected user experience.
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Willing to contribute?
+      options:
+        - label: I would like to implement this feature via a Pull Request (subject to CLA.md and @elhoceyne CODEOWNERS review).

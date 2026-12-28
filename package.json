@@ -2,11 +2,28 @@
   "name": "my-project",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
+  "homepage": "https://quantum-tech-club.tech",
+  "author": {
+    "name": "Elhoceyne Souala",
+    "url": "https://github.com/elhoceyne"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Quantum-Technology-Club/qtc-website.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Quantum-Technology-Club/qtc-website/issues"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "next typegen && tsc --noEmit && node scripts/lint-check.mjs",
+    "test": "npm run test:unit",
+    "test:unit": "tsx --test tests/unit/discord.test.ts tests/unit/security.test.ts tests/unit/frontend-gate.test.ts tests/unit/auth-and-client.test.ts tests/unit/format-and-data.test.ts tests/unit/pre-push.test.ts",
+    "prepush:check": "node scripts/pre-push-check.mjs --standalone",
+    "prepare": "node -e \"try{require('child_process').execSync('git config core.hooksPath .githooks',{stdio:'ignore'})}catch{}\"",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx db/seed.ts",

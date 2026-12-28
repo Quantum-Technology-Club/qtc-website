@@ -6,14 +6,22 @@ __v0_jsx-dev-runtime.ts
 .v0-trash/
 .vercel/
 
-# Environment variables
+# Environment variables (never commit real secrets; keep .env.example tracked)
 .env
-.env*.local
+.env.*
+!.env.example
+
+# Private keys & certificates
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Common ignores
 node_modules
 .next/
 .DS_Store
+tsconfig.tsbuildinfo
 
 # Playwright E2E artifacts
 playwright-report/
