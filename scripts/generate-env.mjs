@@ -77,9 +77,6 @@ export function generateEnvContent(options = {}) {
     '# 6. Optional Default Discord Webhook (https://discord.com/api/webhooks/...)',
     'DISCORD_WEBHOOK_URL=',
     '',
-    '# 7. Analytics (keep false on self-hosted Dokploy)',
-    'NEXT_PUBLIC_ENABLE_VERCEL_ANALYTICS=false',
-    '',
   ].join('\n')
 }
 
