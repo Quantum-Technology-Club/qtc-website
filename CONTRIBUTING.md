@@ -46,13 +46,22 @@ Open `http://localhost:3000`.
 
 ## 3. Commit Conventions & Code Quality
 
-### Commit Messages
+### Commit Messages & Verified Signed Commits
 Follow [Conventional Commits](https://www.conventionalcommits.org/) with small, single-objective commits:
 
 - `feat(study-groups): add filter by campus pole`
 - `fix(security): reject non-HTTPS webhook URLs`
 - `docs(contributing): clarify local Postgres setup`
 - `test(e2e): add mobile navigation regression spec`
+
+The `main` branch ruleset enforces **verified commit signatures** (`Commits must have verified signatures`). Configure SSH commit signing locally and register your `.pub` key in **GitHub → Settings → SSH and GPG keys → New SSH key (Key type: Signing Key)**:
+
+```bash
+ssh-keygen -t ed25519 -C "<your-github-email>" -f ~/.ssh/id_ed25519_github_signing
+git config gpg.format ssh
+git config user.signingkey ~/.ssh/id_ed25519_github_signing.pub
+git config commit.gpgsign true
+```
 
 ### Security & Architecture Standards
 - **Never commit secrets:** Never commit `.env`, `.env.*` (other than `.env.example`), API keys, OAuth secrets, or `*.pem`/`*.key` files.
