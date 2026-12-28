@@ -1,242 +1,98 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
-import { PageFrame, Eyebrow, SectionHeading, SocialGrid, JoinBand } from '@/components/site-shell'
+import { PageFrame } from '@/components/site-shell'
+import { isGoogleOAuthConfigured } from '@/lib/auth'
 import { site, socials } from '@/lib/data'
+
+export const revalidate = 60
 
 export const metadata: Metadata = {
   title: 'Community · Quantum Technology Club',
   description:
-    'Join the QTC community on Discord and follow Quantum Technology Club across social platforms for quantum computing events, resources, projects, and opportunities.',
+    'Join the QTC community on Discord and follow Quantum Technology Club across social platforms.',
 }
 
 const watchKeys = ['youtube', 'twitch', 'kick']
 const followKeys = ['instagram', 'x', 'threads', 'facebook', 'tiktok']
-const talkKeys = ['discord']
 
-export default function CommunityPage() {
+export default async function CommunityPage() {
   const watchLinks = socials.filter((s) => watchKeys.includes(s.key))
   const followLinks = socials.filter((s) => followKeys.includes(s.key))
-  const talkLinks = socials.filter((s) => talkKeys.includes(s.key))
 
   return (
-    <PageFrame>
-      <main className="community-page container">
-        {/* ── Hero ── */}
-        <div className="community-intro">
-          <Eyebrow>QTC / Community</Eyebrow>
-          <h1>
-            Join the quantum
-            <br />
-            <em>community.</em>
+    <PageFrame googleConfigured={isGoogleOAuthConfigured()} isAdmin={false}>
+      <main id="main-content" className="bg-canvas pb-24">
+        <section className="mx-auto max-w-[1320px] px-5 pt-16 sm:px-8 sm:pt-24">
+          <h1 className="font-display text-5xl font-semibold leading-[0.94] tracking-[-0.045em] text-ink sm:text-7xl">
+            Community
           </h1>
-          <p
-            style={{
-              color: 'var(--muted)',
-              fontSize: 16,
-              lineHeight: 1.6,
-              maxWidth: 520,
-              marginTop: 30,
-            }}
-          >
-            QTC is building a space where students can ask questions, share
-            resources, work on projects, discover opportunities, and participate
-            in quantum technology events.
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-muted sm:text-lg">
+            One unified Discord server and one official social media presence shared across all QTC campus poles—USTHB, ESI Alger, and Constantine 2.
           </p>
-        </div>
 
-        {/* ── Discord CTA ── */}
-        <section
-          className="discord-block"
-          style={{
-            marginTop: 80,
-            padding: 50,
-            background: 'var(--card)',
-            border: '1px solid var(--line)',
-          }}
-        >
-          <Eyebrow>Talk</Eyebrow>
-          <h2
-            style={{
-              marginTop: 20,
-              fontSize: 'clamp(36px, 5vw, 56px)',
-              letterSpacing: '-0.05em',
-              fontWeight: 500,
-              lineHeight: 0.94,
-            }}
-          >
-            Discord
-          </h2>
-          <p
-            style={{
-              marginTop: 16,
-              color: 'var(--muted)',
-              fontSize: 14,
-              lineHeight: 1.6,
-              maxWidth: 440,
-            }}
-          >
-            Meet other students, follow announcements, share resources, and
-            participate in QTC activities.
-          </p>
-          <a
-            className="button button-gold"
-            href={site.discord}
-            target="_blank"
-            rel="noreferrer"
-            style={{ marginTop: 28, display: 'inline-flex' }}
-          >
-            Join Discord
-            <ArrowUpRight aria-hidden />
-          </a>
-        </section>
-
-        {/* ── Social Channels ── */}
-        <section style={{ marginTop: 80 }}>
-          <SectionHeading eyebrow="Follow QTC" title="Find us everywhere" />
-
-          <div className="social-categories">
-            {/* Watch */}
-            <div className="social-category">
-              <h3
-                style={{
-                  fontSize: 12,
-                  color: 'var(--muted)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.1em',
-                  marginBottom: 16,
-                }}
-              >
-                Watch
-              </h3>
-              <div className="social-category-links">
-                {watchLinks.map((s) => (
-                  <a
-                    key={s.key}
-                    href={s.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="social-link-row"
-                  >
-                    <span>{s.label}</span>
-                    <ArrowUpRight aria-hidden />
-                  </a>
-                ))}
-              </div>
+          {/* Featured Discord card */}
+          <div className="mt-12 grid items-center gap-8 rounded-[24px] border border-obsidian-line bg-obsidian p-8 text-obsidian-ink sm:p-12 md:grid-cols-[1.2fr_0.8fr]">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-gold-bright">
+                Daily hub
+              </p>
+              <h2 className="mt-3 font-display text-4xl font-light tracking-[-0.03em] text-obsidian-ink sm:text-5xl">
+                Discord server
+              </h2>
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-obsidian-muted sm:text-base">
+                Every study group runs daily chat and quick Q&amp;A inside Discord alongside Google Classroom and Meet. Join the server to meet members and follow announcements.
+              </p>
             </div>
-
-            {/* Follow */}
-            <div className="social-category">
-              <h3
-                style={{
-                  fontSize: 12,
-                  color: 'var(--muted)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.1em',
-                  marginBottom: 16,
-                }}
+            <div className="flex flex-wrap gap-3 md:justify-end">
+              <a
+                href={site.discord}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-full bg-obsidian-ink px-6 py-3 text-sm font-medium text-obsidian transition-colors hover:bg-gold-bright"
               >
-                Follow
-              </h3>
-              <div className="social-category-links">
-                {followLinks.map((s) => (
-                  <a
-                    key={s.key}
-                    href={s.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="social-link-row"
-                  >
-                    <span>{s.label}</span>
-                    <ArrowUpRight aria-hidden />
-                  </a>
-                ))}
-              </div>
-            </div>
-
-            {/* Talk */}
-            <div className="social-category">
-              <h3
-                style={{
-                  fontSize: 12,
-                  color: 'var(--muted)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.1em',
-                  marginBottom: 16,
-                }}
+                Join Discord <ArrowUpRight className="h-4 w-4" />
+              </a>
+              <Link
+                href="/study-groups"
+                className="inline-flex items-center gap-2 rounded-full border border-obsidian-line px-6 py-3 text-sm font-medium text-obsidian-ink hover:border-obsidian-ink"
               >
-                Talk
-              </h3>
-              <div className="social-category-links">
-                {talkLinks.map((s) => (
-                  <a
-                    key={s.key}
-                    href={s.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="social-link-row"
-                  >
-                    <span>{s.label}</span>
-                    <ArrowUpRight aria-hidden />
-                  </a>
-                ))}
-              </div>
+                Study Groups
+              </Link>
             </div>
           </div>
-        </section>
 
-        {/* ── Community Message ── */}
-        <section
-          style={{
-            marginTop: 80,
-            paddingTop: 50,
-            borderTop: '1px solid var(--line)',
-          }}
-        >
-          <div
-            className="community-values"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: 30,
-            }}
-          >
-            <div>
-              <h3 style={{ fontSize: 18, fontWeight: 500, letterSpacing: '-0.03em' }}>
-                Learn together
-              </h3>
-              <p style={{ marginTop: 8, color: 'var(--muted)', fontSize: 13, lineHeight: 1.5 }}>
-                Workshops, study groups, and shared resources.
-              </p>
-            </div>
-            <div>
-              <h3 style={{ fontSize: 18, fontWeight: 500, letterSpacing: '-0.03em' }}>
-                Share resources
-              </h3>
-              <p style={{ marginTop: 8, color: 'var(--muted)', fontSize: 13, lineHeight: 1.5 }}>
-                Notes, papers, tools, and opportunities.
-              </p>
-            </div>
-            <div>
-              <h3 style={{ fontSize: 18, fontWeight: 500, letterSpacing: '-0.03em' }}>
-                Build projects
-              </h3>
-              <p style={{ marginTop: 8, color: 'var(--muted)', fontSize: 13, lineHeight: 1.5 }}>
-                Open-source experiments and collaborative work.
-              </p>
-            </div>
-            <div>
-              <h3 style={{ fontSize: 18, fontWeight: 500, letterSpacing: '-0.03em' }}>
-                Discover opportunities
-              </h3>
-              <p style={{ marginTop: 8, color: 'var(--muted)', fontSize: 13, lineHeight: 1.5 }}>
-                Events, internships, and research openings.
-              </p>
-            </div>
+          {/* Channels 2-column directory (Discord is featured above) */}
+          <div className="mt-16 grid items-start gap-6 md:grid-cols-2">
+            {[
+              { title: 'Watch', items: watchLinks },
+              { title: 'Follow', items: followLinks },
+            ].map((group) => (
+              <div
+                key={group.title}
+                className="rounded-[22px] border border-line bg-surface p-6"
+              >
+                <h3 className="font-display text-xl font-medium text-ink">
+                  {group.title}
+                </h3>
+                <div className="mt-4 divide-y divide-line">
+                  {group.items.map((s) => (
+                    <a
+                      key={s.key}
+                      href={s.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between py-3 text-sm text-ink-muted transition-colors hover:text-ink"
+                    >
+                      <span>{s.label}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </section>
-
-        {/* ── Join Band ── */}
-        <JoinBand />
       </main>
     </PageFrame>
   )

@@ -6,29 +6,46 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:push": "drizzle-kit push",
+    "db:generate": "drizzle-kit generate",
+    "db:seed": "tsx db/seed.ts",
+    "test:e2e": "playwright test --project=chromium",
+    "demo:record": "rm -rf recordings/raw && npx playwright test e2e/demo/full-human-demo.spec.ts --project=demo && node e2e/scripts/convert-demo.mjs",
+    "demo:record:mobile": "rm -rf recordings/raw-mobile && npx playwright test e2e/demo/mobile-human-demo.spec.ts --project=demo-mobile && node e2e/scripts/convert-demo.mjs --mobile"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/inter-tight": "^5.3.1",
     "@vercel/analytics": "1.6.1",
+    "better-auth": "^1.7.31",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.16.0",
     "next": "16.3.0",
+    "pg": "^8.23.1",
     "react": "^19",
     "react-dom": "^19",
     "react-icons": "^5.7.0",
     "shadcn": "^4.8.0",
     "tailwind-merge": "^3.3.1",
-    "tw-animate-css": "^1.4.0"
+    "tw-animate-css": "^1.4.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^24",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
     "postcss": "^8.5",
     "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "5.7.3"
   },
   "pnpm": {
