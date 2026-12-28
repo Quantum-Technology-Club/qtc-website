@@ -31,7 +31,10 @@ const VIEWPORTS = [
 
 function isIgnoredConsoleError(text: string, url?: string): boolean {
   const combined = `${text} ${url ?? ''}`
-  return combined.includes('_vercel/insights/script.js')
+  return (
+    combined.includes('googletagmanager.com') ||
+    combined.includes('google-analytics.com')
+  )
 }
 
 async function checkRouteHealth(

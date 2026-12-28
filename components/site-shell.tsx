@@ -368,6 +368,3 @@ export function PageFrame({
     </div>
   )
 }
-
-export const usthbLogo =
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-SZWuBTbW8gFpmDAphFfH3MQ8AoZOWS.png'

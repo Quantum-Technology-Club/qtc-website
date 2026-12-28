@@ -1,4 +1,3 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import '@fontsource/inter-tight/latin-300.css'
 import '@fontsource/inter-tight/latin-400.css'
@@ -75,6 +74,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-T6WRFMBF"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+          }}
+        />
+        <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
@@ -103,8 +113,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased selection:bg-gold selection:text-obsidian">
         {children}
-        {(process.env.VERCEL === '1' ||
-          process.env.NEXT_PUBLIC_ENABLE_VERCEL_ANALYTICS === '1') && <Analytics />}
       </body>
     </html>
   )
