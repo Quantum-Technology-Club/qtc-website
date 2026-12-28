@@ -43,6 +43,7 @@ npm run dev
 Run checks and tests locally (also enforced automatically before every `git push` via `.githooks/pre-push`, configured by `npm ci`):
 
 ```bash
+npm run env:generate  # Generate complete production .env with fresh CSPRNG secrets (--copy / --local)
 npm run prepush:check # Full pre-push verification (branch guard, secret scan, lint, unit tests, build)
 npm run lint          # Next typegen + TypeScript strict typecheck + static/security lint
 npm run test:unit     # Unit test suite
