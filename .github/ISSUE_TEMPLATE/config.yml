@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a Security Vulnerability (Private)
+    url: https://github.com/Quantum-Technology-Club/qtc-website/security/advisories/new
+    about: Privately report security issues instead of opening a public issue (see SECURITY.md).
+  - name: QTC Community Discord
+    url: https://discord.com/invite/J8fcXUKc53
+    about: Join QTC discussions, study groups, and chapter announcements on Discord.

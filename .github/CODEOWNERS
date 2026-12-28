@@ -1,0 +1,7 @@
+# Code Owners for https://github.com/Quantum-Technology-Club/qtc-website
+#
+# All Pull Requests targeting `main` require review and approval from the
+# repository owner (@elhoceyne — https://github.com/elhoceyne) when
+# "Require review from Code Owners" is enabled in the `main` branch ruleset.
+
+* @elhoceyne
