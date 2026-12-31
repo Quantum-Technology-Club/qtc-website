@@ -6,17 +6,27 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import {
   GOOGLE_CALENDAR_SCOPE,
+  GOOGLE_CLASSROOM_COURSES_SCOPE,
+  GOOGLE_CLASSROOM_ROSTERS_SCOPE,
+  GOOGLE_MEET_SPACE_SCOPE,
+  GOOGLE_WORKSPACE_LEAD_SCOPES,
   getAdminEmails,
   isClubAdmin,
   isGoogleOAuthConfigured,
+  parseGrantedGoogleScopes,
   resolveAuthSecret,
 } from './auth-helpers'
 
 export {
   GOOGLE_CALENDAR_SCOPE,
+  GOOGLE_CLASSROOM_COURSES_SCOPE,
+  GOOGLE_CLASSROOM_ROSTERS_SCOPE,
+  GOOGLE_MEET_SPACE_SCOPE,
+  GOOGLE_WORKSPACE_LEAD_SCOPES,
   getAdminEmails,
   isClubAdmin,
   isGoogleOAuthConfigured,
+  parseGrantedGoogleScopes,
   resolveAuthSecret,
 }
 
@@ -70,6 +80,12 @@ export const auth = betterAuth({
           },
         }
       : {},
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ['google'],
+    },
+  },
   trustedOrigins: [
     authBaseUrl,
     'https://quantum-tech-club.tech',

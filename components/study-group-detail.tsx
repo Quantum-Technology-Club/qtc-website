@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { frontendFetch } from '@/lib/client-api'
+import { linkSocial } from '@/lib/auth-client'
+import { GOOGLE_WORKSPACE_LEAD_SCOPES } from '@/lib/auth-helpers'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -11,13 +13,17 @@ import {
   CalendarCheck2,
   Check,
   Clock,
+  Copy,
   ExternalLink,
   GraduationCap,
   Lock,
   MessageSquare,
+  Pencil,
   Plus,
+  RefreshCw,
   Settings2,
   Trash2,
+  Unlink,
   Users,
   Video,
   X,
@@ -68,8 +74,9 @@ export function StudyGroupDetailView({
   })
   const [savingOutput, setSavingOutput] = useState(false)
 
-  // Add event form
+  // Add / Edit event form
   const [showEventForm, setShowEventForm] = useState(false)
+  const [editingEventId, setEditingEventId] = useState<string | null>(null)
   const [eventForm, setEventForm] = useState({
     title: '',
     description: '',
@@ -77,8 +84,33 @@ export function StudyGroupDetailView({
     startsAt: '',
     endsAt: '',
     location: 'Google Meet · Link in private workspace',
+    syncToGoogleCalendar: false,
+    createGoogleMeet: false,
   })
   const [savingEvent, setSavingEvent] = useState(false)
+
+  // Google Classroom CRUD state (Leads / Admins)
+  const [classroomBusy, setClassroomBusy] = useState(false)
+  const [teacherCourses, setTeacherCourses] = useState<
+    Array<{ id: string; name: string; section: string | null; courseState: string }>
+  >([])
+  const [selectedLinkCourseId, setSelectedLinkCourseId] = useState('')
+  const [showEditClassroom, setShowEditClassroom] = useState(false)
+  const [classroomEditForm, setClassroomEditForm] = useState({
+    name: `[QTC · ${group.code}] ${group.title}`,
+    section: group.cohort,
+    courseState: (group.workspace?.classroomCourseState === 'ARCHIVED'
+      ? 'ARCHIVED'
+      : 'ACTIVE') as 'ACTIVE' | 'ARCHIVED',
+  })
+
+  // Google Meet Space CRUD state (Leads / Admins)
+  const [meetBusy, setMeetBusy] = useState(false)
+  const [meetAccessType, setMeetAccessType] = useState<'OPEN' | 'TRUSTED' | 'RESTRICTED'>(
+    (group.workspace?.meetAccessType as 'OPEN' | 'TRUSTED' | 'RESTRICTED') || 'TRUSTED',
+  )
+  const [linkingGoogleWorkspace, setLinkingGoogleWorkspace] = useState(false)
+  const [copiedCode, setCopiedCode] = useState<string | null>(null)
 
   // Lead settings form
   const [showSettings, setShowSettings] = useState(false)
@@ -154,7 +186,10 @@ export function StudyGroupDetailView({
         const pingNote = data.discordPing?.sent
           ? ' Discord welcome ping sent.'
           : ''
-        notify('ok', `Member approved and workspace links unlocked.${pingNote}`)
+        const classroomNote = data.classroomInvite?.invited
+          ? ' Google Classroom invite sent.'
+          : ''
+        notify('ok', `Member approved and workspace links unlocked.${pingNote}${classroomNote}`)
       } else {
         notify('ok', 'Application declined.')
       }
@@ -213,39 +248,359 @@ export function StudyGroupDetailView({
     }
   }
 
-  const handleAddEvent = async (e: React.FormEvent) => {
+  const toDatetimeLocal = (iso: string) => {
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return ''
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  }
+
+  const resetEventForm = () => {
+    setEditingEventId(null)
+    setEventForm({
+      title: '',
+      description: '',
+      eventType: 'sync',
+      startsAt: '',
+      endsAt: '',
+      location: 'Google Meet · Link in private workspace',
+      syncToGoogleCalendar: false,
+      createGoogleMeet: false,
+    })
+  }
+
+  const openEditEvent = (ev: StudyGroupDetail['events'][number]) => {
+    setEditingEventId(ev.id)
+    setEventForm({
+      title: ev.title,
+      description: ev.description,
+      eventType: ev.eventType,
+      startsAt: toDatetimeLocal(ev.startsAt),
+      endsAt: toDatetimeLocal(ev.endsAt),
+      location: ev.location ?? '',
+      syncToGoogleCalendar: ev.googleCalendarSynced,
+      createGoogleMeet: false,
+    })
+    setShowEventForm(true)
+  }
+
+  const handleSaveEvent = async (e: React.FormEvent) => {
     e.preventDefault()
     setSavingEvent(true)
     try {
-      const res = await frontendFetch(`/api/study-groups/${group.slug}/events`, {
-        method: 'POST',
+      const endpoint = editingEventId
+        ? `/api/study-groups/${group.slug}/events/${editingEventId}`
+        : `/api/study-groups/${group.slug}/events`
+      const res = await frontendFetch(endpoint, {
+        method: editingEventId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...eventForm,
+          title: eventForm.title,
+          description: eventForm.description,
+          eventType: eventForm.eventType,
           startsAt: new Date(eventForm.startsAt).toISOString(),
           endsAt: new Date(eventForm.endsAt).toISOString(),
+          location: eventForm.location,
+          syncToGoogleCalendar: eventForm.syncToGoogleCalendar,
+          createGoogleMeet: eventForm.syncToGoogleCalendar && eventForm.createGoogleMeet,
         }),
       })
       const data = await res.json()
       if (!res.ok) {
-        notify('err', data.error || 'Could not add session.')
+        if (
+          data.code === 'CALENDAR_SCOPE_REQUIRED' ||
+          data.code === 'GOOGLE_NOT_LINKED' ||
+          data.code === 'TOKEN_REFRESH_FAILED'
+        ) {
+          setCalendarScopePrompt(true)
+        }
+        notify('err', data.error || 'Could not save session.')
       } else {
         setGroup(data.group)
         setShowEventForm(false)
-        setEventForm({
-          title: '',
-          description: '',
-          eventType: 'sync',
-          startsAt: '',
-          endsAt: '',
-          location: 'Google Meet · Link in private workspace',
-        })
-        notify('ok', 'Session added. Members can now sync it to Google Calendar.')
+        resetEventForm()
+        notify(
+          'ok',
+          editingEventId
+            ? 'Session updated.'
+            : 'Session added. Members can now sync it to Google Calendar.',
+        )
       }
     } catch {
-      notify('err', 'Network error while adding session.')
+      notify('err', 'Network error while saving session.')
     } finally {
       setSavingEvent(false)
+    }
+  }
+
+  const handleUnsyncCalendarEvent = async (eventId: string) => {
+    setSyncingEventId(eventId)
+    try {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/calendar-sync`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        notify('err', data.error || 'Could not remove Google Calendar event.')
+        return
+      }
+      if (data.group) setGroup(data.group)
+      notify('ok', 'Removed event from your Google Calendar.')
+    } catch {
+      notify('err', 'Network error while removing Google Calendar event.')
+    } finally {
+      setSyncingEventId(null)
+    }
+  }
+
+  const handleConnectGoogleWorkspace = async () => {
+    if (!googleConfigured) {
+      notify('err', 'Google OAuth is not configured on this server.')
+      return
+    }
+    setLinkingGoogleWorkspace(true)
+    try {
+      await linkSocial({
+        provider: 'google',
+        scopes: GOOGLE_WORKSPACE_LEAD_SCOPES,
+        callbackURL: `/study-groups/${group.slug}`,
+      })
+    } catch {
+      notify('err', 'Could not start Google Classroom & Meet connection.')
+      setLinkingGoogleWorkspace(false)
+    }
+  }
+
+  const handleCreateClassroom = async () => {
+    setClassroomBusy(true)
+    try {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/classroom`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'create',
+          name: `[QTC · ${group.code}] ${group.title}`,
+          section: group.cohort,
+          description: group.goal,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        notify('err', data.error || 'Could not create Google Classroom course.')
+        return
+      }
+      setGroup(data.group)
+      setSettingsForm((prev) => ({
+        ...prev,
+        classroomUrl: data.group.workspace?.classroomUrl ?? prev.classroomUrl,
+      }))
+      const stateHint =
+        data.course?.courseState === 'PROVISIONED'
+          ? ' Open Google Classroom once to accept/activate the course.'
+          : ''
+      notify('ok', `Google Classroom course created and linked.${stateHint}`)
+    } catch {
+      notify('err', 'Network error while creating Google Classroom course.')
+    } finally {
+      setClassroomBusy(false)
+    }
+  }
+
+  const handleLoadTeacherCourses = async () => {
+    setClassroomBusy(true)
+    try {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/classroom`)
+      const data = await res.json()
+      if (!res.ok) {
+        notify('err', data.error || 'Could not load Google Classroom courses.')
+        return
+      }
+      if (data.group) setGroup(data.group)
+      const list = Array.isArray(data.courses) ? data.courses : []
+      setTeacherCourses(list)
+      if (list[0] && !selectedLinkCourseId) setSelectedLinkCourseId(list[0].id)
+      notify(
+        'ok',
+        list.length > 0
+          ? `Loaded ${list.length} Google Classroom course${list.length === 1 ? '' : 's'}.`
+          : 'No existing teacher courses found in your Google Classroom.',
+      )
+    } catch {
+      notify('err', 'Network error while loading Google Classroom courses.')
+    } finally {
+      setClassroomBusy(false)
+    }
+  }
+
+  const handleLinkClassroom = async () => {
+    if (!selectedLinkCourseId) return
+    setClassroomBusy(true)
+    try {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/classroom`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'link', courseId: selectedLinkCourseId }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        notify('err', data.error || 'Could not link Google Classroom course.')
+        return
+      }
+      setGroup(data.group)
+      setSettingsForm((prev) => ({
+        ...prev,
+        classroomUrl: data.group.workspace?.classroomUrl ?? prev.classroomUrl,
+      }))
+      notify('ok', 'Google Classroom course linked.')
+    } catch {
+      notify('err', 'Network error while linking Google Classroom course.')
+    } finally {
+      setClassroomBusy(false)
+    }
+  }
+
+  const handleUpdateClassroom = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setClassroomBusy(true)
+    try {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/classroom`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(classroomEditForm),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        notify('err', data.error || 'Could not update Google Classroom course.')
+        return
+      }
+      setGroup(data.group)
+      setShowEditClassroom(false)
+      notify('ok', 'Google Classroom course updated.')
+    } catch {
+      notify('err', 'Network error while updating Google Classroom course.')
+    } finally {
+      setClassroomBusy(false)
+    }
+  }
+
+  const handleRemoveClassroom = async (mode: 'unlink' | 'delete') => {
+    if (
+      mode === 'delete' &&
+      !window.confirm('Archive and permanently delete this Google Classroom course on Google?')
+    ) {
+      return
+    }
+    setClassroomBusy(true)
+    try {
+      const res = await frontendFetch(
+        `/api/study-groups/${group.slug}/classroom?mode=${mode}`,
+        { method: 'DELETE' },
+      )
+      const data = await res.json()
+      if (!res.ok) {
+        notify('err', data.error || 'Could not remove Google Classroom course.')
+        return
+      }
+      setGroup(data.group)
+      setShowEditClassroom(false)
+      notify(
+        'ok',
+        mode === 'delete'
+          ? 'Google Classroom course deleted.'
+          : 'Google Classroom course unlinked from QTC.',
+      )
+    } catch {
+      notify('err', 'Network error while removing Google Classroom course.')
+    } finally {
+      setClassroomBusy(false)
+    }
+  }
+
+  const handleCreateMeetSpace = async () => {
+    setMeetBusy(true)
+    try {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/meet`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessType: meetAccessType }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        notify('err', data.error || 'Could not create Google Meet space.')
+        return
+      }
+      setGroup(data.group)
+      setSettingsForm((prev) => ({
+        ...prev,
+        meetUrl: data.group.workspace?.meetUrl ?? prev.meetUrl,
+      }))
+      notify('ok', 'Google Meet space created and linked.')
+    } catch {
+      notify('err', 'Network error while creating Google Meet space.')
+    } finally {
+      setMeetBusy(false)
+    }
+  }
+
+  const handleUpdateMeetSpace = async (opts: {
+    accessType?: 'OPEN' | 'TRUSTED' | 'RESTRICTED'
+    endActiveConference?: boolean
+  }) => {
+    setMeetBusy(true)
+    try {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/meet`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(opts),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        notify('err', data.error || 'Could not update Google Meet space.')
+        return
+      }
+      setGroup(data.group)
+      notify(
+        'ok',
+        opts.endActiveConference
+          ? 'Active Google Meet conference ended.'
+          : 'Google Meet space settings updated.',
+      )
+    } catch {
+      notify('err', 'Network error while updating Google Meet space.')
+    } finally {
+      setMeetBusy(false)
+    }
+  }
+
+  const handleDeleteMeetSpace = async () => {
+    setMeetBusy(true)
+    try {
+      const res = await frontendFetch(`/api/study-groups/${group.slug}/meet?endActive=1`, {
+        method: 'DELETE',
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        notify('err', data.error || 'Could not remove Google Meet space.')
+        return
+      }
+      setGroup(data.group)
+      notify('ok', 'Google Meet space unlinked from study group.')
+    } catch {
+      notify('err', 'Network error while removing Google Meet space.')
+    } finally {
+      setMeetBusy(false)
+    }
+  }
+
+  const handleCopyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopiedCode(code)
+      window.setTimeout(() => setCopiedCode(null), 2000)
+    } catch {
+      notify('ok', `Code: ${code}`)
     }
   }
 
@@ -663,7 +1018,15 @@ export function StudyGroupDetailView({
                 {group.viewer.canManage && (
                   <button
                     type="button"
-                    onClick={() => setShowEventForm((v) => !v)}
+                    onClick={() => {
+                      if (showEventForm) {
+                        setShowEventForm(false)
+                        resetEventForm()
+                      } else {
+                        resetEventForm()
+                        setShowEventForm(true)
+                      }
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs font-medium text-canvas hover:bg-gold hover:text-obsidian"
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -689,10 +1052,12 @@ export function StudyGroupDetailView({
 
             {showEventForm && (
               <form
-                onSubmit={handleAddEvent}
+                onSubmit={handleSaveEvent}
                 className="mt-5 space-y-3 rounded-2xl border border-line bg-surface p-5"
               >
-                <p className="text-sm font-medium text-ink">Add session or deadline</p>
+                <p className="text-sm font-medium text-ink">
+                  {editingEventId ? 'Edit session or deadline' : 'Add session or deadline'}
+                </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
                     required
@@ -751,10 +1116,43 @@ export function StudyGroupDetailView({
                     className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm sm:col-span-2"
                   />
                 </div>
+                <div className="flex flex-wrap gap-4 pt-1 text-xs text-ink">
+                  <label className="inline-flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={eventForm.syncToGoogleCalendar}
+                      onChange={(e) =>
+                        setEventForm({
+                          ...eventForm,
+                          syncToGoogleCalendar: e.target.checked,
+                        })
+                      }
+                    />
+                    Also create / update in Google Calendar
+                  </label>
+                  {eventForm.syncToGoogleCalendar && (
+                    <label className="inline-flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={eventForm.createGoogleMeet}
+                        onChange={(e) =>
+                          setEventForm({
+                            ...eventForm,
+                            createGoogleMeet: e.target.checked,
+                          })
+                        }
+                      />
+                      Generate Google Meet link
+                    </label>
+                  )}
+                </div>
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setShowEventForm(false)}
+                    onClick={() => {
+                      setShowEventForm(false)
+                      resetEventForm()
+                    }}
                     className="rounded-full border border-line bg-canvas px-4 py-1.5 text-xs font-medium text-ink-muted"
                   >
                     Cancel
@@ -764,7 +1162,11 @@ export function StudyGroupDetailView({
                     disabled={savingEvent}
                     className="rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-canvas hover:bg-gold hover:text-obsidian disabled:opacity-60"
                   >
-                    {savingEvent ? 'Adding…' : 'Save session'}
+                    {savingEvent
+                      ? 'Saving…'
+                      : editingEventId
+                        ? 'Update session'
+                        : 'Save session'}
                   </button>
                 </div>
               </form>
@@ -799,20 +1201,58 @@ export function StudyGroupDetailView({
                         {ev.location && (
                           <p className="text-xs text-ink-muted">{ev.location}</p>
                         )}
+                        {(ev.googleCalendarHtmlLink || ev.googleMeetLink) && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {ev.googleMeetLink && (
+                              <a
+                                href={ev.googleMeetLink}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink hover:border-ink"
+                              >
+                                <Video className="h-3 w-3 text-gold" />
+                                Session Meet
+                              </a>
+                            )}
+                            {ev.googleCalendarHtmlLink && (
+                              <a
+                                href={ev.googleCalendarHtmlLink}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink hover:border-ink"
+                              >
+                                <Calendar className="h-3 w-3 text-gold" />
+                                Calendar Event
+                              </a>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
                         {group.viewer.hasWorkspaceAccess && (
                           syncedRecord ? (
-                            <a
-                              href={syncedRecord.googleHtmlLink || 'https://calendar.google.com'}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-full border border-[#0E7C5B]/30 bg-[#0E7C5B]/10 px-3 py-1.5 text-xs font-medium text-[#0A5C43] dark:border-[#2FC497]/35 dark:bg-[#2FC497]/12 dark:text-[#4DE0B2]"
-                            >
-                              <CalendarCheck2 className="h-3.5 w-3.5" />
-                              Synced · Open
-                            </a>
+                            <div className="inline-flex items-center gap-1">
+                              <a
+                                href={syncedRecord.googleHtmlLink || 'https://calendar.google.com'}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-full border border-[#0E7C5B]/30 bg-[#0E7C5B]/10 px-3 py-1.5 text-xs font-medium text-[#0A5C43] dark:border-[#2FC497]/35 dark:bg-[#2FC497]/12 dark:text-[#4DE0B2]"
+                              >
+                                <CalendarCheck2 className="h-3.5 w-3.5" />
+                                Synced · Open
+                              </a>
+                              <button
+                                type="button"
+                                disabled={syncingEventId === ev.id}
+                                onClick={() => handleUnsyncCalendarEvent(ev.id)}
+                                aria-label={`Unsync ${ev.title}`}
+                                title="Remove from your Google Calendar"
+                                className="grid h-8 w-8 place-items-center rounded-full border border-line text-ink-muted hover:text-red-700 disabled:opacity-50"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           ) : (
                             <button
                               type="button"
@@ -826,14 +1266,24 @@ export function StudyGroupDetailView({
                           )
                         )}
                         {group.viewer.canManage && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteEvent(ev.id)}
-                            aria-label={`Remove ${ev.title}`}
-                            className="grid h-8 w-8 place-items-center rounded-full border border-line text-ink-muted hover:text-red-700"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditEvent(ev)}
+                              aria-label={`Edit ${ev.title}`}
+                              className="grid h-8 w-8 place-items-center rounded-full border border-line text-ink-muted hover:text-ink"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteEvent(ev.id)}
+                              aria-label={`Remove ${ev.title}`}
+                              className="grid h-8 w-8 place-items-center rounded-full border border-line text-ink-muted hover:text-red-700"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
@@ -960,6 +1410,51 @@ export function StudyGroupDetailView({
                   </a>
                 )}
               </div>
+
+              {(group.workspace.classroomEnrollmentCode || group.workspace.meetCode) && (
+                <div className="mt-4 space-y-2 border-t border-obsidian-line pt-4 font-mono text-[11px] text-obsidian-muted">
+                  {group.workspace.classroomEnrollmentCode && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span>
+                        Class code:{' '}
+                        <strong className="text-obsidian-ink">
+                          {group.workspace.classroomEnrollmentCode}
+                        </strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyCode(group.workspace!.classroomEnrollmentCode!)
+                        }
+                        className="inline-flex items-center gap-1 text-gold-bright hover:underline"
+                      >
+                        <Copy className="h-3 w-3" />
+                        {copiedCode === group.workspace.classroomEnrollmentCode
+                          ? 'Copied'
+                          : 'Copy'}
+                      </button>
+                    </div>
+                  )}
+                  {group.workspace.meetCode && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span>
+                        Meet code:{' '}
+                        <strong className="text-obsidian-ink">
+                          {group.workspace.meetCode}
+                        </strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyCode(group.workspace!.meetCode!)}
+                        className="inline-flex items-center gap-1 text-gold-bright hover:underline"
+                      >
+                        <Copy className="h-3 w-3" />
+                        {copiedCode === group.workspace.meetCode ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="mt-5 border-t border-obsidian-line pt-4">
                 <p className="text-[11px] leading-relaxed text-obsidian-muted">
@@ -1154,6 +1649,280 @@ export function StudyGroupDetailView({
                   </button>
                 </form>
               )}
+
+              {/* Google Classroom & Google Meet CRUD (thin bridge — coursework/chat stay in Google apps) */}
+              <div className="mt-5 space-y-4 border-t border-line pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-ink">
+                    Google Classroom &amp; Meet CRUD
+                  </p>
+                  {(!group.viewer.hasGoogleClassroomLinked ||
+                    !group.viewer.hasGoogleMeetLinked) && (
+                    <button
+                      type="button"
+                      disabled={linkingGoogleWorkspace}
+                      onClick={handleConnectGoogleWorkspace}
+                      className="rounded-full border border-gold/40 bg-gold/10 px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-gold hover:text-obsidian disabled:opacity-60"
+                    >
+                      {linkingGoogleWorkspace
+                        ? 'Connecting…'
+                        : 'Connect Classroom & Meet'}
+                    </button>
+                  )}
+                </div>
+
+                {/* Classroom Course CRUD */}
+                <div className="rounded-xl border border-line bg-surface p-3.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                      <GraduationCap className="h-3.5 w-3.5 text-gold" />
+                      Google Classroom
+                    </span>
+                    {group.workspace?.classroomCourseState && (
+                      <span className="rounded-full border border-line bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted">
+                        {group.workspace.classroomCourseState}
+                      </span>
+                    )}
+                  </div>
+
+                  {!group.workspace?.classroomCourseId ? (
+                    <div className="mt-3 space-y-2">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={classroomBusy}
+                          onClick={handleCreateClassroom}
+                          className="rounded-full bg-ink px-3 py-1.5 text-[11px] font-medium text-canvas hover:bg-gold hover:text-obsidian disabled:opacity-60"
+                        >
+                          {classroomBusy ? 'Working…' : 'Create Classroom'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={classroomBusy}
+                          onClick={handleLoadTeacherCourses}
+                          className="rounded-full border border-line bg-canvas px-3 py-1.5 text-[11px] font-medium text-ink hover:border-ink/40 disabled:opacity-60"
+                        >
+                          Link existing
+                        </button>
+                      </div>
+                      {teacherCourses.length > 0 && (
+                        <div className="flex gap-2 pt-1">
+                          <select
+                            aria-label="Select existing Google Classroom course"
+                            value={selectedLinkCourseId}
+                            onChange={(e) => setSelectedLinkCourseId(e.target.value)}
+                            className="min-w-0 flex-1 rounded-lg border border-line bg-canvas px-2 py-1 text-[11px] text-ink"
+                          >
+                            {teacherCourses.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name}
+                                {c.section ? ` (${c.section})` : ''}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            disabled={classroomBusy || !selectedLinkCourseId}
+                            onClick={handleLinkClassroom}
+                            className="rounded-full bg-ink px-3 py-1 text-[11px] font-medium text-canvas hover:bg-gold hover:text-obsidian disabled:opacity-60"
+                          >
+                            Link
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="mt-2.5 space-y-2.5">
+                      <p className="font-mono text-[11px] text-ink-muted">
+                        Course ID: {group.workspace.classroomCourseId}
+                        {group.workspace.classroomEnrollmentCode
+                          ? ` · Code: ${group.workspace.classroomEnrollmentCode}`
+                          : ''}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          disabled={classroomBusy}
+                          onClick={() => setShowEditClassroom((v) => !v)}
+                          className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-ink/40"
+                        >
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={classroomBusy}
+                          onClick={handleLoadTeacherCourses}
+                          className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-ink/40"
+                        >
+                          <RefreshCw className="h-3 w-3" /> Refresh
+                        </button>
+                        <button
+                          type="button"
+                          disabled={classroomBusy}
+                          onClick={() => handleRemoveClassroom('unlink')}
+                          className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink-muted hover:text-ink"
+                        >
+                          <Unlink className="h-3 w-3" /> Unlink
+                        </button>
+                        <button
+                          type="button"
+                          disabled={classroomBusy}
+                          onClick={() => handleRemoveClassroom('delete')}
+                          className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-1 text-[11px] font-medium text-red-700 hover:border-red-400"
+                        >
+                          <Trash2 className="h-3 w-3" /> Delete
+                        </button>
+                      </div>
+
+                      {showEditClassroom && (
+                        <form
+                          onSubmit={handleUpdateClassroom}
+                          className="space-y-2 border-t border-line pt-2.5"
+                        >
+                          <input
+                            required
+                            value={classroomEditForm.name}
+                            onChange={(e) =>
+                              setClassroomEditForm({
+                                ...classroomEditForm,
+                                name: e.target.value,
+                              })
+                            }
+                            placeholder="Classroom course name"
+                            className="w-full rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-[11px] text-ink"
+                          />
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              value={classroomEditForm.section}
+                              onChange={(e) =>
+                                setClassroomEditForm({
+                                  ...classroomEditForm,
+                                  section: e.target.value,
+                                })
+                              }
+                              placeholder="Section / Cohort"
+                              className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-[11px] text-ink"
+                            />
+                            <select
+                              aria-label="Google Classroom course state"
+                              value={classroomEditForm.courseState}
+                              onChange={(e) =>
+                                setClassroomEditForm({
+                                  ...classroomEditForm,
+                                  courseState: e.target.value as 'ACTIVE' | 'ARCHIVED',
+                                })
+                              }
+                              className="rounded-lg border border-line bg-canvas px-2 py-1.5 text-[11px] text-ink"
+                            >
+                              <option value="ACTIVE">ACTIVE</option>
+                              <option value="ARCHIVED">ARCHIVED</option>
+                            </select>
+                          </div>
+                          <button
+                            type="submit"
+                            disabled={classroomBusy}
+                            className="w-full rounded-full bg-ink px-3 py-1.5 text-[11px] font-medium text-canvas hover:bg-gold hover:text-obsidian disabled:opacity-60"
+                          >
+                            {classroomBusy ? 'Updating…' : 'Update Classroom'}
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Google Meet Space CRUD */}
+                <div className="rounded-xl border border-line bg-surface p-3.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                      <Video className="h-3.5 w-3.5 text-gold" />
+                      Google Meet Space
+                    </span>
+                    {group.workspace?.meetAccessType && (
+                      <span className="rounded-full border border-line bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted">
+                        {group.workspace.meetAccessType}
+                      </span>
+                    )}
+                  </div>
+
+                  {!group.workspace?.meetSpaceName ? (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label="Google Meet access type"
+                        value={meetAccessType}
+                        onChange={(e) =>
+                          setMeetAccessType(
+                            e.target.value as 'OPEN' | 'TRUSTED' | 'RESTRICTED',
+                          )
+                        }
+                        className="rounded-lg border border-line bg-canvas px-2 py-1 text-[11px] text-ink"
+                      >
+                        <option value="TRUSTED">TRUSTED</option>
+                        <option value="OPEN">OPEN</option>
+                        <option value="RESTRICTED">RESTRICTED</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={meetBusy}
+                        onClick={handleCreateMeetSpace}
+                        className="rounded-full bg-ink px-3 py-1.5 text-[11px] font-medium text-canvas hover:bg-gold hover:text-obsidian disabled:opacity-60"
+                      >
+                        {meetBusy ? 'Creating…' : 'Create Meet space'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-2.5 space-y-2.5">
+                      <p className="font-mono text-[11px] text-ink-muted">
+                        Code: {group.workspace.meetCode || group.workspace.meetSpaceName}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <select
+                          aria-label="Update Google Meet access type"
+                          value={meetAccessType}
+                          onChange={(e) =>
+                            setMeetAccessType(
+                              e.target.value as 'OPEN' | 'TRUSTED' | 'RESTRICTED',
+                            )
+                          }
+                          className="rounded-lg border border-line bg-canvas px-2 py-1 text-[11px] text-ink"
+                        >
+                          <option value="TRUSTED">TRUSTED</option>
+                          <option value="OPEN">OPEN</option>
+                          <option value="RESTRICTED">RESTRICTED</option>
+                        </select>
+                        <button
+                          type="button"
+                          disabled={meetBusy}
+                          onClick={() =>
+                            handleUpdateMeetSpace({ accessType: meetAccessType })
+                          }
+                          className="rounded-full border border-line bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-ink/40"
+                        >
+                          Update
+                        </button>
+                        <button
+                          type="button"
+                          disabled={meetBusy}
+                          onClick={() =>
+                            handleUpdateMeetSpace({ endActiveConference: true })
+                          }
+                          className="rounded-full border border-line bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink-muted hover:text-ink"
+                        >
+                          End call
+                        </button>
+                        <button
+                          type="button"
+                          disabled={meetBusy}
+                          onClick={handleDeleteMeetSpace}
+                          className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-1 text-[11px] font-medium text-red-700 hover:border-red-400"
+                        >
+                          <Trash2 className="h-3 w-3" /> Remove
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
 
               {/* Pending Applications Inbox */}
               <div className="mt-5 border-t border-line pt-4">

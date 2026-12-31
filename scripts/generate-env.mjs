@@ -66,7 +66,7 @@ export function generateEnvContent(options = {}) {
     `FRONTEND_DOMAIN=${domain}`,
     `TRUST_PROXY_HEADERS=${trustProxy}`,
     '',
-    '# 4. Google OAuth + Google Calendar API (fill in later from Google Cloud Console)',
+    '# 4. Google OAuth + Calendar / Classroom / Meet APIs (fill in later from Google Cloud Console)',
     `# Authorized redirect URI: ${redirectUri}`,
     'GOOGLE_CLIENT_ID=',
     'GOOGLE_CLIENT_SECRET=',

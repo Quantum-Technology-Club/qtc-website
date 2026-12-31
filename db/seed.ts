@@ -94,12 +94,12 @@ const SEED_GROUPS: SeedGroup[] = [
     discordUrl: 'https://discord.com/invite/J8fcXUKc53',
     members: [
       {
-        displayName: 'Souala Elhoussine',
+        displayName: 'El-Houssine Souala',
         email: 'souala.elhoussine@quantum-tech-club.tech',
         discordHandle: 'elhoceyne',
         role: 'lead',
         status: 'approved',
-        background: 'Software Engineer · PhD Student in Quantum Computing, USTHB',
+        background: 'Full-Stack Software Engineer · Ph.D. Candidate in Quantum Computing, USTHB',
       },
       {
         displayName: 'Ibrahim Hadji',
@@ -273,12 +273,12 @@ const SEED_GROUPS: SeedGroup[] = [
     discordUrl: 'https://discord.com/invite/J8fcXUKc53',
     members: [
       {
-        displayName: 'Souala Elhoussine',
+        displayName: 'El-Houssine Souala',
         email: 'souala.elhoussine@quantum-tech-club.tech',
         discordHandle: 'elhoceyne',
         role: 'lead',
         status: 'approved',
-        background: 'Software Engineer · PhD Student in Quantum Computing, USTHB',
+        background: 'Full-Stack Software Engineer · Ph.D. Candidate in Quantum Computing, USTHB',
       },
       {
         displayName: 'Meriem Boudiaf',
@@ -362,7 +362,7 @@ const SEED_GROUPS: SeedGroup[] = [
     discordUrl: 'https://discord.com/invite/J8fcXUKc53',
     members: [
       {
-        displayName: 'Souala Elhoussine',
+        displayName: 'El-Houssine Souala',
         email: 'souala.elhoussine@quantum-tech-club.tech',
         discordHandle: 'elhoceyne',
         role: 'lead',
@@ -585,15 +585,16 @@ async function seed() {
       .update(clubEvents)
       .set({
         title: 'Qiskit Fall Fest 2026',
-        subtitle: 'Five days of quantum computing, Qiskit labs, and community hacking.',
+        subtitle:
+          '83 participants (28 onsite, 55 remote) · 5 days of quantum talks, Qiskit labs, and a 24-hour 3-track hackathon.',
         category: 'Flagship Event',
-        status: 'upcoming',
+        status: 'past',
         dateDisplay: '29 OCT — 02 NOV 2026',
         startsAt: new Date('2026-10-29T09:00:00Z'),
         endsAt: new Date('2026-11-02T18:00:00Z'),
         location: 'USTHB · Bab Ezzouar · Algiers',
         description:
-          'Five days of quantum learning, Qiskit labs, technical lectures, experimentation, and collaborative hacking at USTHB.',
+          "Five days of quantum computing talks, hands-on Qiskit labs, and a 24-hour 3-track hackathon uniting 83 participants (28 onsite at USTHB and 55 remote) with international speakers from IBM Research MEA, TU Delft, Niels Bohr Institute / Quantum Africa, AUAS, and CETQAP—supported by IBM Quantum, Africa Quantum Consortium, Quantum Africa, and USTHB's Faculty of Computer Science.",
         externalUrl: 'https://qff-26.kodotiq.com/',
         featured: true,
         published: true,
@@ -605,15 +606,16 @@ async function seed() {
       id: `ce_${crypto.randomUUID()}`,
       slug: 'qiskit-fall-fest-2026',
       title: 'Qiskit Fall Fest 2026',
-      subtitle: 'Five days of quantum computing, Qiskit labs, and community hacking.',
+      subtitle:
+        '83 participants (28 onsite, 55 remote) · 5 days of quantum talks, Qiskit labs, and a 24-hour 3-track hackathon.',
       category: 'Flagship Event',
-      status: 'upcoming',
+      status: 'past',
       dateDisplay: '29 OCT — 02 NOV 2026',
       startsAt: new Date('2026-10-29T09:00:00Z'),
       endsAt: new Date('2026-11-02T18:00:00Z'),
       location: 'USTHB · Bab Ezzouar · Algiers',
       description:
-        'Five days of quantum learning, Qiskit labs, technical lectures, experimentation, and collaborative hacking at USTHB.',
+        "Five days of quantum computing talks, hands-on Qiskit labs, and a 24-hour 3-track hackathon uniting 83 participants (28 onsite at USTHB and 55 remote) with international speakers from IBM Research MEA, TU Delft, Niels Bohr Institute / Quantum Africa, AUAS, and CETQAP—supported by IBM Quantum, Africa Quantum Consortium, Quantum Africa, and USTHB's Faculty of Computer Science.",
       externalUrl: 'https://qff-26.kodotiq.com/',
       featured: true,
       published: true,

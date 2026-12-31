@@ -97,6 +97,7 @@ gtag('js', new Date());`,
               description:
                 'Centralized, independent quantum technology organization in Algeria with campus poles at USTHB, ESI Alger, and Constantine 2.',
               sameAs: [
+                'https://www.linkedin.com/company/quantum-technology-club-qtc/',
                 'https://www.youtube.com/@QuantumTechnologyClub',
                 'https://x.com/quantum__club',
                 'https://www.tiktok.com/@quantumtechnology39',

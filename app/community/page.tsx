@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 }
 
 const watchKeys = ['youtube', 'twitch', 'kick']
-const followKeys = ['instagram', 'x', 'threads', 'facebook', 'tiktok']
+const followKeys = ['linkedin', 'instagram', 'x', 'threads', 'facebook', 'tiktok']
 
 export default async function CommunityPage() {
   const watchLinks = socials.filter((s) => watchKeys.includes(s.key))
