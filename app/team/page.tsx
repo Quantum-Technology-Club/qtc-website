@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ArrowUpRight, MapPin } from 'lucide-react'
 import { PageFrame } from '@/components/site-shell'
 import { isGoogleOAuthConfigured } from '@/lib/auth'
-import { founders } from '@/lib/data'
+import { founders, members } from '@/lib/data'
 import { listPublicPoles } from '@/lib/poles'
 import { listActiveGroupLeads } from '@/lib/study-groups'
 import { toSuperscriptCode } from '@/lib/format'
@@ -210,6 +210,56 @@ export default async function TeamPage() {
               ))}
             </div>
           </section>
+
+          {/* Organizing Team */}
+          {members.length > 0 && (
+            <section className="mt-20 border-t border-line pt-16">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+                    Organizing team
+                  </h2>
+                  <p className="mt-1.5 text-sm text-ink-muted">
+                    Core organizers and contributors powering QTC events, community workshops, and technical tracks.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {members.map((member) => (
+                  <article
+                    key={member.name}
+                    className="flex flex-col justify-between rounded-[22px] border border-line bg-surface p-6"
+                  >
+                    <div>
+                      <span className="grid h-12 w-12 place-items-center rounded-full bg-ink font-display text-sm font-medium text-canvas">
+                        {member.initials}
+                      </span>
+                      <h3 className="mt-5 font-display text-2xl font-medium tracking-tight text-ink">
+                        {member.name}
+                      </h3>
+                      <p className="mt-1 text-xs font-medium text-gold">
+                        {member.role}
+                      </p>
+                      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                        {member.title}
+                      </p>
+                    </div>
+                    {member.linkedin && (
+                      <a
+                        href={member.linkedin}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`${member.name} on LinkedIn`}
+                        className="mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-ink hover:text-gold"
+                      >
+                        LinkedIn <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Study Group Leads */}
           {leads.length > 0 && (

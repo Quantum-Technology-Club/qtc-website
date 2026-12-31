@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 import type { IconType } from 'react-icons'
+import { FaLinkedinIn } from 'react-icons/fa6'
 import {
   SiDiscord,
   SiFacebook,
@@ -22,6 +23,7 @@ import { AuthHeaderMenu } from '@/components/auth-button'
 import { ThemeToggle } from '@/components/theme-toggle'
 
 const iconMap: Record<string, IconType> = {
+  linkedin: FaLinkedinIn,
   instagram: SiInstagram,
   youtube: SiYoutube,
   x: SiX,

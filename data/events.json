@@ -1,18 +1,18 @@
 {
-  "upcoming": [
+  "upcoming": [],
+  "past": [
     {
       "slug": "qiskit-fall-fest-2026",
-      "status": "upcoming",
+      "status": "past",
       "category": "Flagship Event",
       "date": "29 OCT — 02 NOV 2026",
       "dateStart": "2026-10-29",
       "dateEnd": "2026-11-02",
       "title": "Qiskit Fall Fest 2026",
-      "description": "Five days of quantum learning, Qiskit labs, technical lectures, experimentation, and collaborative hacking at USTHB.",
+      "description": "Five days of quantum computing talks, hands-on Qiskit labs, and a 24-hour 3-track hackathon uniting 83 participants (28 onsite at USTHB and 55 remote) with international speakers from IBM Research MEA, TU Delft, Niels Bohr Institute / Quantum Africa, AUAS, and CETQAP—supported by IBM Quantum, Africa Quantum Consortium, Quantum Africa, and USTHB's Faculty of Computer Science.",
       "location": "USTHB · Bab Ezzouar · Algiers",
       "url": "https://qff-26.kodotiq.com/",
       "accent": "gold"
     }
-  ],
-  "past": []
+  ]
 }

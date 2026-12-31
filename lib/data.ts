@@ -21,8 +21,15 @@ export type Founder = {
   linkedin: string | null
   bio: string
 }
+export type TeamMember = {
+  name: string
+  role: string
+  title: string
+  initials: string
+  linkedin: string | null
+}
 export const founders: Founder[] = teamData.founders as Founder[]
-export const members: unknown[] = teamData.members
+export const members: TeamMember[] = teamData.members as TeamMember[]
 
 /* ── Events ── */
 export type QTCEvent = {

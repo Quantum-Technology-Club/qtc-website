@@ -1,14 +1,14 @@
 {
   "founders": [
     {
-      "name": "Souala Elhoussine",
+      "name": "El-Houssine Souala",
       "role": "Co-Founder",
-      "title": "Software Engineer · PhD Student in Quantum Computing",
-      "initials": "SE",
+      "title": "Ph.D. Candidate in Quantum Computing · Software Engineer",
+      "initials": "ES",
       "accent": "gold",
       "image": null,
-      "linkedin": "https://linkedin.com/in/elhoceyne",
-      "bio": "Souala is a software engineer and PhD student in quantum computing, working across software engineering, quantum technologies, cybersecurity, and research. He co-founded QTC to help build a structured quantum technology community at USTHB."
+      "linkedin": "https://www.linkedin.com/in/elhoceyne/",
+      "bio": "El-Houssine is a Full-Stack Software Engineer and Ph.D. Candidate in Quantum Computing at USTHB researching quantum-safe blockchain and distributed ledger technologies. An ESI-SBA Computer Science graduate and former QWorld project intern, he co-founded QTC to bridge quantum computing research, scalable software engineering, and student collaboration across Algeria."
     },
     {
       "name": "Ibrahim Hadji",
@@ -17,9 +17,31 @@
       "initials": "IH",
       "accent": "gold",
       "image": null,
-      "linkedin": null,
+      "linkedin": "https://www.linkedin.com/in/ibrahim-hadji-472362110/",
       "bio": "Ibrahim is a PhD student in quantum computing at USTHB with an interest in quantum computing research, education, and community building. He co-founded QTC to create a space where students can learn, experiment, and connect around quantum technologies."
     }
   ],
-  "members": []
+  "members": [
+    {
+      "name": "Mohamed Bouchekouf",
+      "role": "Organizing Team",
+      "title": "QTC Core Organizer · Qiskit Fall Fest Algiers",
+      "initials": "MB",
+      "linkedin": "https://www.linkedin.com/in/mohamed-bouchekouf/"
+    },
+    {
+      "name": "Abderrahmane Brahim",
+      "role": "Organizing Team",
+      "title": "QTC Core Organizer · Qiskit Fall Fest Algiers",
+      "initials": "AB",
+      "linkedin": "https://www.linkedin.com/in/abderrahmane-brahim/"
+    },
+    {
+      "name": "Belgacem Roza",
+      "role": "Core Member",
+      "title": "AI & Software Engineer · Quantum Computing & QML",
+      "initials": "BR",
+      "linkedin": "https://www.linkedin.com/in/belgacem-roza-74bb76228/"
+    }
+  ]
 }

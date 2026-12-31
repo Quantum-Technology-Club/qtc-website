@@ -1,4 +1,5 @@
 [
+  { "key": "linkedin",  "label": "LinkedIn",  "url": "https://www.linkedin.com/company/quantum-technology-club-qtc/" },
   { "key": "instagram", "label": "Instagram", "url": "https://www.instagram.com/quantum.technology.club/" },
   { "key": "youtube",   "label": "YouTube",   "url": "https://www.youtube.com/@QuantumTechnologyClub" },
   { "key": "x",         "label": "X",         "url": "https://x.com/quantum__club" },
