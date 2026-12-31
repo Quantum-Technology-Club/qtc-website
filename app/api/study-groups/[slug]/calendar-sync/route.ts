@@ -9,6 +9,7 @@ import {
   CalendarAuthError,
   syncAllGroupEventsToCalendar,
   syncStudyGroupEventToCalendar,
+  unsyncMemberCalendarEvent,
 } from '@/lib/google-calendar'
 
 const syncBodySchema = z.object({
@@ -113,6 +114,76 @@ export async function POST(
     }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Google Calendar sync failed.' },
+      { status: 502 },
+    )
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ slug: string }> },
+) {
+  const csrfError = assertSameOrigin(request)
+  if (csrfError) return csrfError
+
+  const { slug } = await context.params
+  const session = await getServerSession()
+  if (!session) {
+    return NextResponse.json(
+      { error: 'Sign in with Google to manage synced calendar events.' },
+      { status: 401 },
+    )
+  }
+
+  const detail = await getStudyGroupDetail(slug, session)
+  if (!detail) {
+    return NextResponse.json({ error: 'Study group not found.' }, { status: 404 })
+  }
+  if (!detail.viewer.hasWorkspaceAccess) {
+    return NextResponse.json(
+      { error: 'Only approved members and leads can manage synced calendar events.' },
+      { status: 403 },
+    )
+  }
+
+  let eventId = new URL(request.url).searchParams.get('eventId') || ''
+  if (!eventId) {
+    try {
+      const raw = await request.json()
+      const parsed = syncBodySchema.safeParse(raw)
+      if (parsed.success && parsed.data.eventId) {
+        eventId = parsed.data.eventId
+      }
+    } catch {
+      // ignore empty body
+    }
+  }
+
+  if (!eventId) {
+    return NextResponse.json({ error: 'eventId is required.' }, { status: 400 })
+  }
+
+  try {
+    const result = await unsyncMemberCalendarEvent({
+      userId: session.user.id,
+      groupEventId: eventId,
+    })
+    const refreshed = await getStudyGroupDetail(slug, session)
+    return NextResponse.json({ ...result, group: refreshed })
+  } catch (err) {
+    if (err instanceof CalendarAuthError) {
+      return NextResponse.json(
+        { code: err.code, error: err.message },
+        { status: 403 },
+      )
+    }
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Failed to remove Google Calendar event.',
+      },
       { status: 502 },
     )
   }

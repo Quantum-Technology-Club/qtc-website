@@ -129,7 +129,19 @@ export const studyGroups = pgTable('study_groups', {
   maxMembers: integer('max_members').notNull().default(16),
   // Workspace links — strictly gated to approved members, leads, and club admins
   classroomUrl: text('classroom_url'),
+  classroomCourseId: text('classroom_course_id'),
+  classroomEnrollmentCode: text('classroom_enrollment_code'),
+  classroomCourseState: text('classroom_course_state'),
+  classroomOwnerUserId: text('classroom_owner_user_id').references(() => user.id, {
+    onDelete: 'set null',
+  }),
   meetUrl: text('meet_url'),
+  meetSpaceName: text('meet_space_name'),
+  meetCode: text('meet_code'),
+  meetAccessType: text('meet_access_type'),
+  meetOwnerUserId: text('meet_owner_user_id').references(() => user.id, {
+    onDelete: 'set null',
+  }),
   discordUrl: text('discord_url'),
   discordWebhookUrl: text('discord_webhook_url'),
   createdById: text('created_by_id').references(() => user.id, {
@@ -193,6 +205,12 @@ export const studyGroupEvents = pgTable('study_group_events', {
   startsAt: timestamp('starts_at').notNull(),
   endsAt: timestamp('ends_at').notNull(),
   location: text('location'),
+  googleCalendarEventId: text('google_calendar_event_id'),
+  googleCalendarHtmlLink: text('google_calendar_html_link'),
+  googleMeetLink: text('google_meet_link'),
+  calendarOwnerUserId: text('calendar_owner_user_id').references(() => user.id, {
+    onDelete: 'set null',
+  }),
   createdById: text('created_by_id').references(() => user.id, {
     onDelete: 'set null',
   }),

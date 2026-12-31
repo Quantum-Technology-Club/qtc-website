@@ -511,6 +511,28 @@ test.describe('Study Groups & Publications E2E', () => {
         schedule.getByRole('heading', { name: TEMP_EVENT_TITLE }),
       ).toBeVisible()
 
+      // Edit the session via PATCH and verify updated title persists
+      await schedule
+        .getByRole('button', { name: `Edit ${TEMP_EVENT_TITLE}` })
+        .click()
+      const updatedEventTitle = `${TEMP_EVENT_TITLE} Updated`
+      await schedule
+        .getByPlaceholder('Session or deadline title')
+        .fill(updatedEventTitle)
+
+      const editEventResPromise = page.waitForResponse(
+        (res) =>
+          res.url().includes(`/api/study-groups/${TEMP_GROUP_SLUG}/events/`) &&
+          res.request().method() === 'PATCH',
+      )
+      await schedule.getByRole('button', { name: 'Update session' }).click()
+      const editEventRes = await editEventResPromise
+      expect(editEventRes.status()).toBe(200)
+
+      await expect(
+        schedule.getByRole('heading', { name: updatedEventTitle }),
+      ).toBeVisible()
+
       // Delete the session and verify clean removal
       const deleteEventResPromise = page.waitForResponse(
         (res) =>
@@ -518,13 +540,13 @@ test.describe('Study Groups & Publications E2E', () => {
           res.request().method() === 'DELETE',
       )
       await schedule
-        .getByRole('button', { name: `Remove ${TEMP_EVENT_TITLE}` })
+        .getByRole('button', { name: `Remove ${updatedEventTitle}` })
         .click()
       const deleteEventRes = await deleteEventResPromise
       expect(deleteEventRes.status()).toBe(200)
 
       await expect(
-        schedule.getByRole('heading', { name: TEMP_EVENT_TITLE }),
+        schedule.getByRole('heading', { name: updatedEventTitle }),
       ).toHaveCount(0)
 
       expect(errors).toEqual([])
@@ -593,6 +615,34 @@ test.describe('Study Groups & Publications E2E', () => {
         { headers: gateHeaders },
       )
       expect(unauthDeleteRes.status()).toBe(403)
+
+      // Non-lead member must be blocked (403) from Google Classroom and Meet CRUD routes
+      const nonLeadClassroomRes = await outsiderCtx.request.post(
+        `/api/study-groups/${VQA_SLUG}/classroom`,
+        { headers: gateHeaders, data: { mode: 'create' } },
+      )
+      expect(nonLeadClassroomRes.status()).toBe(403)
+
+      const nonLeadMeetRes = await outsiderCtx.request.post(
+        `/api/study-groups/${VQA_SLUG}/meet`,
+        { headers: gateHeaders, data: { accessType: 'TRUSTED' } },
+      )
+      expect(nonLeadMeetRes.status()).toBe(403)
+
+      // Admin without linked Google account gets structured 403 GOOGLE_NOT_LINKED on Classroom/Meet CRUD
+      const noGoogleClassroomRes = await adminCtx.request.post(
+        `/api/study-groups/${VQA_SLUG}/classroom`,
+        { headers: gateHeaders, data: { mode: 'create' } },
+      )
+      expect(noGoogleClassroomRes.status()).toBe(403)
+      expect((await noGoogleClassroomRes.json()).code).toBe('GOOGLE_NOT_LINKED')
+
+      const noGoogleMeetRes = await adminCtx.request.post(
+        `/api/study-groups/${VQA_SLUG}/meet`,
+        { headers: gateHeaders, data: { accessType: 'TRUSTED' } },
+      )
+      expect(noGoogleMeetRes.status()).toBe(403)
+      expect((await noGoogleMeetRes.json()).code).toBe('GOOGLE_NOT_LINKED')
 
       // Cross-origin CSRF guard on study group event DELETE and calendar-sync POST
       const evilDeleteEventRes = await adminCtx.request.delete(

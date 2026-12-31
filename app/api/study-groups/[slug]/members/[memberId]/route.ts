@@ -6,6 +6,7 @@ import { getServerSession } from '@/lib/auth'
 import { assertSameOrigin } from '@/lib/security'
 import { getStudyGroupDetail } from '@/lib/study-groups'
 import { sendDiscordWelcomePing } from '@/lib/discord'
+import { inviteStudentToClassroom } from '@/lib/google-classroom'
 
 const updateMemberSchema = z.object({
   status: z.enum(['approved', 'rejected', 'pending']).optional(),
@@ -82,9 +83,19 @@ export async function PATCH(
     .where(eq(schema.studyGroupMembers.id, member.id))
 
   let discordPing: { sent: boolean; reason?: string } | null = null
+  let classroomInvite: {
+    invited: boolean
+    alreadyInvited?: boolean
+    reason?: string
+  } | null = null
+
   if (parsed.data.status === 'approved' && prevStatus !== 'approved') {
     const [groupRaw] = await db
-      .select({ discordWebhookUrl: schema.studyGroups.discordWebhookUrl })
+      .select({
+        discordWebhookUrl: schema.studyGroups.discordWebhookUrl,
+        classroomCourseId: schema.studyGroups.classroomCourseId,
+        classroomOwnerUserId: schema.studyGroups.classroomOwnerUserId,
+      })
       .from(schema.studyGroups)
       .where(eq(schema.studyGroups.id, detail.id))
       .limit(1)
@@ -96,8 +107,16 @@ export async function PATCH(
       memberName: member.displayName,
       discordHandle: member.discordHandle,
     })
+
+    if (groupRaw?.classroomCourseId) {
+      classroomInvite = await inviteStudentToClassroom({
+        ownerUserId: groupRaw.classroomOwnerUserId || session.user.id,
+        courseId: groupRaw.classroomCourseId,
+        studentEmail: member.email,
+      })
+    }
   }
 
   const refreshed = await getStudyGroupDetail(slug, session)
-  return NextResponse.json({ group: refreshed, discordPing })
+  return NextResponse.json({ group: refreshed, discordPing, classroomInvite })
 }

@@ -278,6 +278,8 @@ test.describe('Anonymous security gating (API)', () => {
     const raw = JSON.stringify(body)
     expect(raw).not.toContain('classroom.google')
     expect(raw).not.toContain('meet.google')
+    expect(raw).not.toContain('classroomCourseId')
+    expect(raw).not.toContain('meetSpaceName')
   })
 
   test('GET /api/poles returns 3 seeded poles with membershipFormUrl redacted', async ({ request }) => {
@@ -299,18 +301,20 @@ test.describe('Anonymous security gating (API)', () => {
     expect(raw).not.toContain('docs.google.com/forms')
   })
 
-  test('GET /api/events includes upcoming qiskit-fall-fest-2026', async ({ request }) => {
+  test('GET /api/events includes featured past qiskit-fall-fest-2026', async ({ request }) => {
     const res = await request.get('/api/events', { headers: gatedRequestHeaders() })
     expect(res.status()).toBe(200)
 
     const body = (await res.json()) as {
-      upcoming: Array<{ slug: string; status: string }>
+      past: Array<{ slug: string; status: string }>
+      featured: { slug: string; status: string } | null
     }
     expect(
-      body.upcoming.some(
-        (ev) => ev.slug === 'qiskit-fall-fest-2026' && ev.status === 'upcoming',
+      body.past.some(
+        (ev) => ev.slug === 'qiskit-fall-fest-2026' && ev.status === 'past',
       ),
     ).toBe(true)
+    expect(body.featured?.slug).toBe('qiskit-fall-fest-2026')
   })
 
   test('protected endpoints return 401 when unauthenticated', async ({ request }) => {
@@ -335,6 +339,18 @@ test.describe('Anonymous security gating (API)', () => {
       { headers: gatedRequestHeaders(), data: {} },
     )
     expect(calendarRes.status()).toBe(401)
+
+    const classroomRes = await request.post(
+      '/api/study-groups/variational-quantum-algorithms/classroom',
+      { headers: gatedRequestHeaders(), data: { mode: 'create' } },
+    )
+    expect(classroomRes.status()).toBe(401)
+
+    const meetRes = await request.post(
+      '/api/study-groups/variational-quantum-algorithms/meet',
+      { headers: gatedRequestHeaders(), data: {} },
+    )
+    expect(meetRes.status()).toBe(401)
   })
 
   test('security headers are set, X-Powered-By is disabled, and cross-origin POST returns 403', async ({ request }) => {

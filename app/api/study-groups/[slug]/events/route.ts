@@ -1,10 +1,15 @@
 import crypto from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { getServerSession } from '@/lib/auth'
 import { assertSameOrigin } from '@/lib/security'
 import { getStudyGroupDetail } from '@/lib/study-groups'
+import {
+  CalendarAuthError,
+  createOrUpdateCanonicalCalendarEvent,
+} from '@/lib/google-calendar'
 
 const createEventSchema = z.object({
   title: z.string().trim().min(3).max(140),
@@ -13,7 +18,22 @@ const createEventSchema = z.object({
   startsAt: z.string().min(1),
   endsAt: z.string().min(1),
   location: z.string().trim().max(160).optional().or(z.literal('')),
+  syncToGoogleCalendar: z.boolean().optional(),
+  createGoogleMeet: z.boolean().optional(),
 })
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ slug: string }> },
+) {
+  const { slug } = await context.params
+  const session = await getServerSession()
+  const detail = await getStudyGroupDetail(slug, session)
+  if (!detail) {
+    return NextResponse.json({ error: 'Study group not found.' }, { status: 404 })
+  }
+  return NextResponse.json({ events: detail.events })
+}
 
 export async function POST(
   request: Request,
@@ -67,6 +87,66 @@ export async function POST(
   }
 
   const id = `sge_${crypto.randomUUID()}`
+  let googleCalendarEventId: string | null = null
+  let googleCalendarHtmlLink: string | null = null
+  let googleMeetLink: string | null = null
+  let calendarOwnerUserId: string | null = null
+
+  if (parsed.data.syncToGoogleCalendar) {
+    const [groupRow] = await db
+      .select()
+      .from(schema.studyGroups)
+      .where(eq(schema.studyGroups.id, detail.id))
+      .limit(1)
+
+    if (groupRow) {
+      try {
+        const synced = await createOrUpdateCanonicalCalendarEvent({
+          userId: session.user.id,
+          group: {
+            code: groupRow.code,
+            slug: groupRow.slug,
+            title: groupRow.title,
+            goal: groupRow.goal,
+            classroomUrl: groupRow.classroomUrl,
+            meetUrl: groupRow.meetUrl,
+            discordUrl: groupRow.discordUrl,
+          },
+          event: {
+            id,
+            title: parsed.data.title,
+            description: parsed.data.description,
+            eventType: parsed.data.eventType,
+            startsAt,
+            endsAt,
+            location: parsed.data.location || null,
+          },
+          createMeet: Boolean(parsed.data.createGoogleMeet),
+        })
+        googleCalendarEventId = synced.googleEventId
+        googleCalendarHtmlLink = synced.googleHtmlLink
+        googleMeetLink = synced.googleMeetLink
+        calendarOwnerUserId = session.user.id
+      } catch (err) {
+        if (err instanceof CalendarAuthError) {
+          return NextResponse.json(
+            { code: err.code, error: err.message },
+            { status: 403 },
+          )
+        }
+        return NextResponse.json(
+          {
+            error:
+              err instanceof Error
+                ? err.message
+                : 'Google Calendar event creation failed.',
+          },
+          { status: 502 },
+        )
+      }
+    }
+  }
+
   await db.insert(schema.studyGroupEvents).values({
     id,
     groupId: detail.id,
@@ -75,7 +155,11 @@ export async function POST(
     eventType: parsed.data.eventType,
     startsAt,
     endsAt,
-    location: parsed.data.location || null,
+    location: parsed.data.location || googleMeetLink || null,
+    googleCalendarEventId,
+    googleCalendarHtmlLink,
+    googleMeetLink,
+    calendarOwnerUserId,
     createdById: session.user.id,
   })
 

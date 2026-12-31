@@ -1,4 +1,42 @@
 export const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events'
+export const GOOGLE_CLASSROOM_COURSES_SCOPE =
+  'https://www.googleapis.com/auth/classroom.courses'
+export const GOOGLE_CLASSROOM_ROSTERS_SCOPE =
+  'https://www.googleapis.com/auth/classroom.rosters'
+export const GOOGLE_MEET_SPACE_SCOPE =
+  'https://www.googleapis.com/auth/meetings.space.created'
+
+export const GOOGLE_WORKSPACE_LEAD_SCOPES = [
+  'openid',
+  'email',
+  'profile',
+  GOOGLE_CALENDAR_SCOPE,
+  GOOGLE_CLASSROOM_COURSES_SCOPE,
+  GOOGLE_CLASSROOM_ROSTERS_SCOPE,
+  GOOGLE_MEET_SPACE_SCOPE,
+]
+
+export function parseGrantedGoogleScopes(scopeStr?: string | null): {
+  calendar: boolean
+  classroomCourses: boolean
+  classroomRosters: boolean
+  meetSpaces: boolean
+} {
+  const tokens = new Set(
+    (scopeStr ?? '')
+      .split(/[\s,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+  )
+  return {
+    calendar:
+      tokens.has(GOOGLE_CALENDAR_SCOPE) ||
+      tokens.has('https://www.googleapis.com/auth/calendar'),
+    classroomCourses: tokens.has(GOOGLE_CLASSROOM_COURSES_SCOPE),
+    classroomRosters: tokens.has(GOOGLE_CLASSROOM_ROSTERS_SCOPE),
+    meetSpaces: tokens.has(GOOGLE_MEET_SPACE_SCOPE),
+  }
+}
 
 export function isGoogleOAuthConfigured(): boolean {
   return Boolean(

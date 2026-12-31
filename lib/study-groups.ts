@@ -9,7 +9,7 @@ import type {
   StudyGroupStatus,
 } from '@/db/schema'
 import { isClubAdmin, type SessionData } from '@/lib/auth'
-import { hasCalendarPermission } from '@/lib/google-calendar'
+import { getGrantedGoogleScopesForUser } from '@/lib/google-calendar'
 
 export type StudyGroupCard = {
   id: string
@@ -80,6 +80,9 @@ export type StudyGroupDetail = {
     startsAt: string
     endsAt: string
     location: string | null
+    googleCalendarSynced: boolean
+    googleCalendarHtmlLink: string | null
+    googleMeetLink: string | null
   }>
   viewer: {
     signedIn: boolean
@@ -91,12 +94,20 @@ export type StudyGroupDetail = {
     canManage: boolean
     hasWorkspaceAccess: boolean
     hasGoogleCalendarLinked: boolean
+    hasGoogleClassroomLinked: boolean
+    hasGoogleMeetLinked: boolean
     calendarSyncedEvents: Record<string, { googleEventId: string; googleHtmlLink: string | null }>
   }
   // ONLY populated when viewer.hasWorkspaceAccess === true
   workspace: {
     classroomUrl: string | null
+    classroomCourseId: string | null
+    classroomEnrollmentCode: string | null
+    classroomCourseState: string | null
     meetUrl: string | null
+    meetSpaceName: string | null
+    meetCode: string | null
+    meetAccessType: string | null
     discordUrl: string | null
   } | null
   // ONLY populated when viewer.canManage === true
@@ -307,13 +318,18 @@ export async function getStudyGroupDetail(
     const hasWorkspaceAccess = admin || isApproved
 
     let hasGoogleCalendarLinked = false
+    let hasGoogleClassroomLinked = false
+    let hasGoogleMeetLinked = false
     const calendarSyncedEvents: Record<
       string,
       { googleEventId: string; googleHtmlLink: string | null }
     > = {}
 
     if (viewerUserId) {
-      hasGoogleCalendarLinked = await hasCalendarPermission(viewerUserId)
+      const grantedScopes = await getGrantedGoogleScopesForUser(viewerUserId)
+      hasGoogleCalendarLinked = grantedScopes.calendar
+      hasGoogleClassroomLinked = grantedScopes.classroomCourses
+      hasGoogleMeetLinked = grantedScopes.meetSpaces
       if (events.length > 0) {
         const records = await db
           .select()
@@ -399,6 +415,9 @@ export async function getStudyGroupDetail(
         startsAt: e.startsAt.toISOString(),
         endsAt: e.endsAt.toISOString(),
         location: e.location,
+        googleCalendarSynced: Boolean(e.googleCalendarEventId),
+        googleCalendarHtmlLink: hasWorkspaceAccess ? e.googleCalendarHtmlLink : null,
+        googleMeetLink: hasWorkspaceAccess ? e.googleMeetLink : null,
       })),
       viewer: {
         signedIn: Boolean(session),
@@ -410,13 +429,21 @@ export async function getStudyGroupDetail(
         canManage,
         hasWorkspaceAccess,
         hasGoogleCalendarLinked,
+        hasGoogleClassroomLinked,
+        hasGoogleMeetLinked,
         calendarSyncedEvents,
       },
       // Strictly gated — null unless approved member, lead, or club admin
       workspace: hasWorkspaceAccess
         ? {
             classroomUrl: group.classroomUrl,
+            classroomCourseId: group.classroomCourseId,
+            classroomEnrollmentCode: group.classroomEnrollmentCode,
+            classroomCourseState: group.classroomCourseState,
             meetUrl: group.meetUrl,
+            meetSpaceName: group.meetSpaceName,
+            meetCode: group.meetCode,
+            meetAccessType: group.meetAccessType,
             discordUrl: group.discordUrl,
           }
         : null,

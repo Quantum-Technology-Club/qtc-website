@@ -21,7 +21,7 @@
     "start": "next start",
     "lint": "next typegen && tsc --noEmit && node scripts/lint-check.mjs",
     "test": "npm run test:unit",
-    "test:unit": "tsx --test tests/unit/discord.test.ts tests/unit/security.test.ts tests/unit/frontend-gate.test.ts tests/unit/auth-and-client.test.ts tests/unit/format-and-data.test.ts tests/unit/pre-push.test.ts tests/unit/generate-env.test.ts",
+    "test:unit": "tsx --test tests/unit/discord.test.ts tests/unit/security.test.ts tests/unit/frontend-gate.test.ts tests/unit/auth-and-client.test.ts tests/unit/format-and-data.test.ts tests/unit/pre-push.test.ts tests/unit/generate-env.test.ts tests/unit/google-workspace-crud.test.ts",
     "env:generate": "node scripts/generate-env.mjs",
     "env:generate:copy": "node scripts/generate-env.mjs --copy",
     "env:generate:local": "node scripts/generate-env.mjs --local",
